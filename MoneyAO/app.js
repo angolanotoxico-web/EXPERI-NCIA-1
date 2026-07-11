@@ -255,6 +255,73 @@ function renderDashboard() {
   const myActive = allActive.filter(p => p.phone === currentUser.phone && p.status === "active");
   document.getElementById("dash-active-plans-count").textContent = `${myActive.length} Planos Ativos`;
   
+  // Renderizar a lista de Planos Ativos detalhadamente
+  const activePlansContainer = document.getElementById("dash-active-plans-container");
+  if (activePlansContainer) {
+    if (myActive.length === 0) {
+      activePlansContainer.innerHTML = `
+        <div class="text-center py-10 bg-slate-950/20 border border-slate-900 rounded-xl">
+          <i data-lucide="trending-up" class="h-10 w-10 mx-auto text-slate-600 mb-2"></i>
+          <p class="text-xs text-slate-400 font-semibold">Não possui nenhum plano de investimento ativo no momento.</p>
+          <p class="text-[10px] text-slate-500 mt-1">Ative o seu primeiro plano e comece a acumular rendimentos diários a cada 24 horas.</p>
+          <button onclick="changeTab('plans')" class="mt-4 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-xs cursor-pointer active:scale-95 transition-all">
+            Ver Planos de Investimento
+          </button>
+        </div>
+      `;
+    } else {
+      activePlansContainer.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${myActive.map(plan => {
+            const maxAccumulated = plan.aporte * 2.7; // 270% de limite
+            const progress = Math.min(100, (plan.accumulated / maxAccumulated) * 100);
+            return `
+              <div class="bg-slate-950/80 p-5 rounded-xl border border-slate-900 relative overflow-hidden flex flex-col justify-between">
+                <div class="absolute top-0 right-0 w-20 h-20 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none"></div>
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold text-white font-mono bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/10">
+                      ${plan.name}
+                    </span>
+                    <span class="text-[10px] text-slate-500 flex items-center gap-1 font-mono">
+                      <i data-lucide="calendar" class="h-3 w-3 text-slate-600"></i>
+                      Dia ${plan.daysActive} Ativo
+                    </span>
+                  </div>
+
+                  <div class="space-y-2 mt-4 text-xs">
+                    <div class="flex justify-between">
+                      <span class="text-slate-400">Aporte Obrigatório:</span>
+                      <span class="font-bold text-white font-mono">${plan.aporte.toLocaleString('pt-PT')} Kz</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-slate-400">Rendimento Diário:</span>
+                      <span class="font-bold text-emerald-400 font-mono">+${plan.dailyReturn.toLocaleString('pt-PT')} Kz</span>
+                    </div>
+                    <div class="flex justify-between border-t border-slate-800/50 pt-2 mt-2">
+                      <span class="text-slate-400">Total Acumulado:</span>
+                      <span class="font-bold text-emerald-400 font-mono">${plan.accumulated.toLocaleString('pt-PT')} Kz</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-5 space-y-1.5">
+                  <div class="flex justify-between text-[10px] font-semibold">
+                    <span class="text-slate-500">Progresso de Yield (270%)</span>
+                    <span class="text-emerald-400 font-mono">${progress.toFixed(0)}%</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full" style="width: ${progress}%"></div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+  }
+
   // Ganhos Rede
   const allComms = window.database.getCommissions();
   const myComms = allComms.filter(c => c.phone === currentUser.phone);
@@ -887,6 +954,98 @@ function renderAdmin() {
         </div>
       </div>
     `).join("");
+  }
+
+  // Renderizar Tabela de Gestão de Utilizadores (Palavra-passe)
+  const usersTbody = document.getElementById("adm-users-tbody");
+  if (usersTbody) {
+    usersTbody.innerHTML = users.map(u => {
+      const isMe = u.phone === currentUser.phone;
+      const roleBadge = u.role === "admin" ? '<span class="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-red-500/10 border border-red-500/10 text-red-400 ml-1.5">Admin</span>' : '';
+      return `
+        <tr class="hover:bg-slate-950/20">
+          <td class="py-3 px-4 font-bold text-white flex items-center gap-2">
+            <div class="w-6 h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px] text-emerald-400 font-bold">
+              ${u.name.substring(0, 2).toUpperCase()}
+            </div>
+            <span>${u.name} ${roleBadge} ${isMe ? '<span class="text-[9px] text-slate-500">(Você)</span>' : ''}</span>
+          </td>
+          <td class="py-3 px-4 font-mono text-slate-400">${u.phone}</td>
+          <td class="py-3 px-4 font-extrabold text-emerald-400 font-mono">${Number(u.balance).toLocaleString("pt-PT")} Kz</td>
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-1.5">
+              <input type="password" id="pass-input-${u.phone}" value="${u.password || '123456'}" class="px-2 py-1 bg-slate-950 border border-slate-800 rounded text-[11px] font-mono text-white text-center w-28 focus:border-emerald-500 outline-none" />
+              <button onclick="togglePassVisibility('${u.phone}')" class="p-1 text-slate-400 hover:text-white transition-all">
+                <i id="pass-icon-${u.phone}" data-lucide="eye" class="h-3.5 w-3.5"></i>
+              </button>
+            </div>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <button onclick="updateUserPassword('${u.phone}')" class="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold rounded text-[10px] uppercase transition-all">
+              Salvar
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+}
+
+// Funções Auxiliares de Gestão de Palavras-passe
+function togglePassVisibility(phone) {
+  const input = document.getElementById(`pass-input-${phone}`);
+  const icon = document.getElementById(`pass-icon-${phone}`);
+  if (input.type === "password") {
+    input.type = "text";
+    icon.setAttribute("data-lucide", "eye-off");
+  } else {
+    input.type = "password";
+    icon.setAttribute("data-lucide", "eye");
+  }
+  if (window.lucide) {
+    window.lucide.createIcons();
+  }
+}
+
+function updateUserPassword(phone) {
+  const input = document.getElementById(`pass-input-${phone}`);
+  const newPass = input.value.trim();
+  
+  if (!newPass || newPass.length < 4) {
+    alert("A palavra-passe deve conter pelo menos 4 caracteres.");
+    return;
+  }
+  
+  const users = window.database.getUsers();
+  const uIdx = users.findIndex(u => u.phone === phone);
+  
+  if (uIdx !== -1) {
+    users[uIdx].password = newPass;
+    window.database.saveUsers(users);
+    
+    // Se o próprio administrador alterou a sua própria senha, atualizar sessão
+    if (phone === currentUser.phone) {
+      currentUser.password = newPass;
+      localStorage.setItem("moneyao_logged_in_user", JSON.stringify(currentUser));
+    }
+    
+    const alertBox = document.getElementById("adm-users-alert");
+    if (alertBox) {
+      alertBox.className = "p-3 rounded-xl text-xs font-medium border bg-emerald-500/10 border-emerald-500/20 text-emerald-400 mb-4";
+      alertBox.textContent = `Palavra-passe de utilizador com telemóvel ${phone} alterada com sucesso!`;
+      alertBox.classList.remove("hidden");
+      
+      setTimeout(() => {
+        alertBox.classList.add("hidden");
+      }, 5000);
+    } else {
+      alert(`Palavra-passe alterada com sucesso!`);
+    }
+    
+    renderAdmin();
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
   }
 }
 
