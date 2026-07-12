@@ -36,11 +36,51 @@ window.addEventListener("DOMContentLoaded", () => {
     showMainApp();
   } else {
     showAuthScreen();
+    
+    // Verificar se há link de convite / ref nos parâmetros da URL
+    const params = new URLSearchParams(window.location.search);
+    const refParam = params.get('ref');
+    if (refParam) {
+      switchAuthTab('signup');
+      const inviteInput = document.getElementById("signup-invite");
+      if (inviteInput) {
+        inviteInput.value = refParam.toUpperCase();
+      }
+    }
   }
   
   // Atualizar Lucide Icons iniciais
   if (window.lucide) {
     window.lucide.createIcons();
+  }
+});
+
+// Sincronizar dados em tempo real entre separadores/janelas do navegador
+window.addEventListener("storage", (e) => {
+  if (e.key && e.key.startsWith("moneyao_")) {
+    // Se o utilizador logado mudou, atualizar o estado local
+    if (e.key === "moneyao_logged_in_user") {
+      currentUser = e.newValue ? JSON.parse(e.newValue) : null;
+      if (currentUser) {
+        showMainApp();
+      } else {
+        showAuthScreen();
+      }
+    }
+    // Se estivermos no painel administrativo, ou outras páginas, atualizar os dados visíveis
+    if (currentUser) {
+      if (currentUser.role === "admin" && activeTab === "admin") {
+        renderAdmin();
+      } else if (activeTab === "affiliates") {
+        renderAffiliates();
+      } else if (activeTab === "dashboard") {
+        renderDashboard();
+      } else if (activeTab === "deposits") {
+        renderDeposits();
+      } else if (activeTab === "withdrawals") {
+        renderWithdrawals();
+      }
+    }
   }
 });
 

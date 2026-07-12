@@ -68,7 +68,8 @@ const auth = {
     // Validar código de convite do padrinho (Upline)
     let referredBy = undefined;
     if (referralCodeInput && referralCodeInput.trim() !== "") {
-      const sponsor = users.find(u => u.referralCode === referralCodeInput.trim().toUpperCase());
+      const cleanInput = referralCodeInput.trim().toUpperCase();
+      const sponsor = users.find(u => u.referralCode.trim().toUpperCase() === cleanInput);
       if (!sponsor) {
         return { success: false, message: "O Código de Convite inserido é inválido ou não existe." };
       }

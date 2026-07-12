@@ -419,6 +419,49 @@ export default function App() {
     localStorage.setItem('moneyao_commissions', JSON.stringify(commissions));
   }, [commissions]);
 
+  // Sincronizar dados em tempo real entre separadores/janelas do navegador via storage event
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (!e.key || !e.key.startsWith('moneyao_')) return;
+      
+      try {
+        if (e.key === 'moneyao_users' && e.newValue) {
+          setUsers(JSON.parse(e.newValue));
+        } else if (e.key === 'moneyao_activePlans' && e.newValue) {
+          setActivePlans(JSON.parse(e.newValue));
+        } else if (e.key === 'moneyao_fixedTermInvestments' && e.newValue) {
+          setFixedTermInvestments(JSON.parse(e.newValue));
+        } else if (e.key === 'moneyao_deposits' && e.newValue) {
+          setDeposits(JSON.parse(e.newValue));
+        } else if (e.key === 'moneyao_withdrawals' && e.newValue) {
+          setWithdrawals(JSON.parse(e.newValue));
+        } else if (e.key === 'moneyao_giftcodes' && e.newValue) {
+          setGiftCodes(JSON.parse(e.newValue));
+        } else if (e.key === 'moneyao_transactions' && e.newValue) {
+          setTransactions(JSON.parse(e.newValue));
+        } else if (e.key === 'moneyao_commissions' && e.newValue) {
+          setCommissions(JSON.parse(e.newValue));
+        } else if (e.key === 'moneyao_logged_in_user') {
+          if (e.newValue) {
+            const parsed = JSON.parse(e.newValue);
+            setCurrentUser(parsed);
+            setIsAdminMode(parsed.role === 'admin');
+          } else {
+            setCurrentUser(null);
+            setIsAdminMode(false);
+          }
+        }
+      } catch (err) {
+        console.error("Erro ao processar sincronização por evento storage:", err);
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
   // Handle Login
   const handleLogin = (user: User) => {
     setCurrentUser(user);
@@ -444,9 +487,10 @@ export default function App() {
     // Validate upline if referral code supplied
     let verifiedReferredBy: string | undefined = undefined;
     if (refCode) {
-      const sponsor = users.find(u => u.referralCode === refCode);
+      const cleanRef = refCode.trim().toUpperCase();
+      const sponsor = users.find(u => u.referralCode.trim().toUpperCase() === cleanRef);
       if (sponsor) {
-        verifiedReferredBy = refCode;
+        verifiedReferredBy = sponsor.referralCode;
       }
     }
 
