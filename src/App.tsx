@@ -724,178 +724,104 @@ export default function App() {
 
   // Approve Deposit
   const handleApproveDeposit = (depositId: string) => {
-    const deposit = deposits.find(d => d.id === depositId);
-    if (!deposit) return;
+    handleBatchApproveDeposits([depositId]);
+  };
 
-    // Approve the deposit
-    setDeposits(prev => prev.map(d => {
-      if (d.id === depositId) return { ...d, status: 'approved' };
-      return d;
-    }));
+  const handleBatchApproveDeposits = (depositIds: string[]) => {
+    const depsToApprove = deposits.filter(d => depositIds.includes(d.id) && d.status === 'pending');
+    if (depsToApprove.length === 0) return;
 
-    // Update user balance
-    let userPhone = deposit.phone;
-    let uplineSponsor1: string | undefined = undefined;
-    let uplineSponsor2: string | undefined = undefined;
-    let uplineSponsor3: string | undefined = undefined;
+    setDeposits(prev => prev.map(d => depositIds.includes(d.id) ? { ...d, status: 'approved' } : d));
 
-    const updatedUsers = users.map(u => {
-      if (u.phone === userPhone) {
-        const newBal = u.balance + deposit.amount;
-        if (currentUser && currentUser.phone === userPhone) {
-          setCurrentUser(prev => prev ? { ...prev, balance: newBal } : null);
-          localStorage.setItem('moneyao_logged_in_user', JSON.stringify({ ...u, balance: newBal }));
-        }
-        uplineSponsor1 = u.referredBy; // track first sponsor
-        return { ...u, balance: newBal };
-      }
-      return u;
-    });
-
-    setUsers(updatedUsers);
-
-    // Update corresponding pending deposit transaction
     setTransactions(prev => prev.map(t => {
-      if (t.phone === userPhone && t.type === 'deposit' && t.status === 'pending' && t.amount === deposit.amount) {
-        return { ...t, status: 'completed', details: `Depósito Aprovado (${deposit.bankName || 'Cripto'})` };
+      const correspondingDeposit = depsToApprove.find(d => 
+        t.phone === d.phone && t.type === 'deposit' && t.status === 'pending' && t.amount === d.amount
+      );
+      if (correspondingDeposit) {
+        return { ...t, status: 'completed', details: `Depósito Aprovado (${correspondingDeposit.bankName || 'Cripto'})` };
       }
       return t;
     }));
 
-    // Handle affiliate commissions rewards if referrer exists (up to 3 levels)
     const newComms: NetworkCommission[] = [];
     const newCommTxs: Transaction[] = [];
 
-    // LEVEL 1 COMMISSION (10%)
-    if (uplineSponsor1) {
-      const sponsor1Code = uplineSponsor1 as string;
-      const sponsor1 = users.find(u => u.referralCode === sponsor1Code);
-      if (sponsor1) {
-        const comm1 = deposit.amount * 0.10;
-        uplineSponsor2 = sponsor1.referredBy; // Level 2 sponsor code
+    setUsers(prevUsers => {
+      let updatedUsers = [...prevUsers];
+      let loggedInUserModified = false;
+      
+      for (const deposit of depsToApprove) {
+        const userIndex = updatedUsers.findIndex(u => u.phone === deposit.phone);
+        if (userIndex === -1) continue;
 
-        newComms.push({
-          id: `COMM-L1-${Date.now()}`,
-          phone: sponsor1.phone,
-          fromPhone: userPhone,
-          fromName: deposit.userName,
-          level: 1,
-          amount: comm1,
-          createdAt: new Date().toISOString()
-        });
+        const user = updatedUsers[userIndex];
+        updatedUsers[userIndex] = { ...user, balance: user.balance + deposit.amount };
 
-        newCommTxs.push({
-          id: `TX-COMM1-${Date.now()}`,
-          phone: sponsor1.phone,
-          type: 'referral_bonus',
-          amount: comm1,
-          status: 'completed',
-          details: `Bónus recomendação Direta (Nível 1 de ${deposit.userName})`,
-          createdAt: new Date().toISOString()
-        });
+        if (currentUser && currentUser.phone === user.phone) {
+          loggedInUserModified = true;
+        }
 
-        // Add to sponsor 1 balance
-        setUsers(prev => prev.map(u => {
-          if (u.phone === sponsor1.phone) {
-            const newBal = u.balance + comm1;
+        const uplineSponsor1Code = user.referredBy;
+        if (uplineSponsor1Code) {
+          const sponsor1Idx = updatedUsers.findIndex(u => u.referralCode === uplineSponsor1Code);
+          if (sponsor1Idx !== -1) {
+            const comm1 = deposit.amount * 0.10;
+            updatedUsers[sponsor1Idx] = { ...updatedUsers[sponsor1Idx], balance: updatedUsers[sponsor1Idx].balance + comm1 };
+            const sponsor1 = updatedUsers[sponsor1Idx];
             if (currentUser && currentUser.phone === sponsor1.phone) {
-              setCurrentUser(prev => prev ? { ...prev, balance: newBal } : null);
-              localStorage.setItem('moneyao_logged_in_user', JSON.stringify({ ...u, balance: newBal }));
+              loggedInUserModified = true;
             }
-            return { ...u, balance: newBal };
-          }
-          return u;
-        }));
-      }
-    }
+            newComms.push({ id: `COMM-L1-${Date.now()}-${deposit.id}`, phone: sponsor1.phone, fromPhone: user.phone, fromName: deposit.userName, level: 1, amount: comm1, createdAt: new Date().toISOString() });
+            newCommTxs.push({ id: `TX-COMM1-${Date.now()}-${deposit.id}`, phone: sponsor1.phone, type: 'referral_bonus', amount: comm1, status: 'completed', details: `Bónus recomendação Direta (Nível 1 de ${deposit.userName})`, createdAt: new Date().toISOString() });
+            
+            const uplineSponsor2Code = sponsor1.referredBy;
+            if (uplineSponsor2Code) {
+              const sponsor2Idx = updatedUsers.findIndex(u => u.referralCode === uplineSponsor2Code);
+              if (sponsor2Idx !== -1) {
+                const comm2 = deposit.amount * 0.05;
+                updatedUsers[sponsor2Idx] = { ...updatedUsers[sponsor2Idx], balance: updatedUsers[sponsor2Idx].balance + comm2 };
+                const sponsor2 = updatedUsers[sponsor2Idx];
+                if (currentUser && currentUser.phone === sponsor2.phone) {
+                  loggedInUserModified = true;
+                }
+                newComms.push({ id: `COMM-L2-${Date.now()}-${deposit.id}`, phone: sponsor2.phone, fromPhone: user.phone, fromName: deposit.userName, level: 2, amount: comm2, createdAt: new Date().toISOString() });
+                newCommTxs.push({ id: `TX-COMM2-${Date.now()}-${deposit.id}`, phone: sponsor2.phone, type: 'referral_bonus', amount: comm2, status: 'completed', details: `Bónus recomendação Rede (Nível 2 de ${deposit.userName})`, createdAt: new Date().toISOString() });
 
-    // LEVEL 2 COMMISSION (5%)
-    if (uplineSponsor2) {
-      const sponsor2Code = uplineSponsor2 as string;
-      const sponsor2 = users.find(u => u.referralCode === sponsor2Code);
-      if (sponsor2) {
-        const comm2 = deposit.amount * 0.05;
-        uplineSponsor3 = sponsor2.referredBy; // Level 3 sponsor code
-
-        newComms.push({
-          id: `COMM-L2-${Date.now()}`,
-          phone: sponsor2.phone,
-          fromPhone: userPhone,
-          fromName: deposit.userName,
-          level: 2,
-          amount: comm2,
-          createdAt: new Date().toISOString()
-        });
-
-        newCommTxs.push({
-          id: `TX-COMM2-${Date.now()}`,
-          phone: sponsor2.phone,
-          type: 'referral_bonus',
-          amount: comm2,
-          status: 'completed',
-          details: `Bónus recomendação Rede (Nível 2 de ${deposit.userName})`,
-          createdAt: new Date().toISOString()
-        });
-
-        // Add to sponsor 2 balance
-        setUsers(prev => prev.map(u => {
-          if (u.phone === sponsor2.phone) {
-            const newBal = u.balance + comm2;
-            if (currentUser && currentUser.phone === sponsor2.phone) {
-              setCurrentUser(prev => prev ? { ...prev, balance: newBal } : null);
-              localStorage.setItem('moneyao_logged_in_user', JSON.stringify({ ...u, balance: newBal }));
+                const uplineSponsor3Code = sponsor2.referredBy;
+                if (uplineSponsor3Code) {
+                  const sponsor3Idx = updatedUsers.findIndex(u => u.referralCode === uplineSponsor3Code);
+                  if (sponsor3Idx !== -1) {
+                    const comm3 = deposit.amount * 0.02;
+                    updatedUsers[sponsor3Idx] = { ...updatedUsers[sponsor3Idx], balance: updatedUsers[sponsor3Idx].balance + comm3 };
+                    const sponsor3 = updatedUsers[sponsor3Idx];
+                    if (currentUser && currentUser.phone === sponsor3.phone) {
+                      loggedInUserModified = true;
+                    }
+                    newComms.push({ id: `COMM-L3-${Date.now()}-${deposit.id}`, phone: sponsor3.phone, fromPhone: user.phone, fromName: deposit.userName, level: 3, amount: comm3, createdAt: new Date().toISOString() });
+                    newCommTxs.push({ id: `TX-COMM3-${Date.now()}-${deposit.id}`, phone: sponsor3.phone, type: 'referral_bonus', amount: comm3, status: 'completed', details: `Bónus recomendação Rede (Nível 3 de ${deposit.userName})`, createdAt: new Date().toISOString() });
+                  }
+                }
+              }
             }
-            return { ...u, balance: newBal };
           }
-          return u;
-        }));
+        }
       }
-    }
 
-    // LEVEL 3 COMMISSION (2%)
-    if (uplineSponsor3) {
-      const sponsor3Code = uplineSponsor3 as string;
-      const sponsor3 = users.find(u => u.referralCode === sponsor3Code);
-      if (sponsor3) {
-        const comm3 = deposit.amount * 0.02;
-
-        newComms.push({
-          id: `COMM-L3-${Date.now()}`,
-          phone: sponsor3.phone,
-          fromPhone: userPhone,
-          fromName: deposit.userName,
-          level: 3,
-          amount: comm3,
-          createdAt: new Date().toISOString()
-        });
-
-        newCommTxs.push({
-          id: `TX-COMM3-${Date.now()}`,
-          phone: sponsor3.phone,
-          type: 'referral_bonus',
-          amount: comm3,
-          status: 'completed',
-          details: `Bónus recomendação Rede (Nível 3 de ${deposit.userName})`,
-          createdAt: new Date().toISOString()
-        });
-
-        // Add to sponsor 3 balance
-        setUsers(prev => prev.map(u => {
-          if (u.phone === sponsor3.phone) {
-            const newBal = u.balance + comm3;
-            if (currentUser && currentUser.phone === sponsor3.phone) {
-              setCurrentUser(prev => prev ? { ...prev, balance: newBal } : null);
-              localStorage.setItem('moneyao_logged_in_user', JSON.stringify({ ...u, balance: newBal }));
-            }
-            return { ...u, balance: newBal };
-          }
-          return u;
-        }));
+      if (loggedInUserModified && currentUser) {
+        const u = updatedUsers.find(user => user.phone === currentUser.phone);
+        if (u) {
+          setCurrentUser(prev => prev ? { ...prev, balance: u.balance } : null);
+          localStorage.setItem('moneyao_logged_in_user', JSON.stringify(u));
+        }
       }
-    }
+
+      return updatedUsers;
+    });
 
     if (newComms.length > 0) {
       setCommissions(prev => [...newComms, ...prev]);
+    }
+    if (newCommTxs.length > 0) {
       setTransactions(prev => [...newCommTxs, ...prev]);
     }
   };
@@ -1219,6 +1145,7 @@ export default function App() {
                 giftCodes={giftCodes}
                 transactions={transactions}
                 onApproveDeposit={handleApproveDeposit}
+                onBatchApproveDeposits={handleBatchApproveDeposits}
                 onRejectDeposit={handleRejectDeposit}
                 onApproveWithdrawal={handleApproveWithdrawal}
                 onRejectWithdrawal={handleRejectWithdrawal}

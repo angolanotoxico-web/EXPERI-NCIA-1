@@ -1167,16 +1167,25 @@ function renderAdmin() {
   // Renderizar Depósitos Pendentes
   const depPending = deposits.filter(d => d.status === "pending");
   const depListContainer = document.getElementById("adm-deposits-list");
+  const batchControls = document.getElementById("adm-batch-controls");
   
   if (depPending.length === 0) {
     depListContainer.innerHTML = '<p class="text-center py-6 text-xs text-slate-500">Nenhum depósito pendente para auditar.</p>';
+    if (batchControls) batchControls.classList.add("hidden");
   } else {
+    if (batchControls) {
+      batchControls.classList.remove("hidden");
+      batchControls.classList.add("flex");
+    }
     depListContainer.innerHTML = depPending.map(dep => `
-      <div class="p-4 rounded-xl bg-slate-950/40 border border-slate-900 space-y-3 text-xs">
+      <div class="p-4 rounded-xl bg-slate-950/40 border border-slate-900 space-y-3 text-xs relative transition-colors" id="adm-dep-card-${dep.id}">
         <div class="flex justify-between items-start">
-          <div>
-            <p class="font-bold text-white">${dep.userName}</p>
-            <span class="text-[10px] text-slate-500 font-mono">${dep.phone} | Ref: ${dep.txId}</span>
+          <div class="flex items-start gap-2">
+            <input type="checkbox" class="adm-dep-checkbox mt-0.5 w-4 h-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500 cursor-pointer" value="${dep.id}" onchange="updateBatchApproveButton()">
+            <div>
+              <p class="font-bold text-white">${dep.userName}</p>
+              <span class="text-[10px] text-slate-500 font-mono">${dep.phone} | Ref: ${dep.txId}</span>
+            </div>
           </div>
           <span class="font-mono text-emerald-400 font-black text-sm">${dep.amount.toLocaleString("pt-PT")} Kz</span>
         </div>
@@ -1743,3 +1752,147 @@ function closeStaticReceiptModal() {
 
 window.openStaticReceipt = openStaticReceipt;
 window.closeStaticReceiptModal = closeStaticReceiptModal;
+
+// --- Batch Approval Logic ---
+
+function toggleAllDeposits(selectAllCheckbox) {
+  const checkboxes = document.querySelectorAll(".adm-dep-checkbox");
+  checkboxes.forEach(cb => {
+    cb.checked = selectAllCheckbox.checked;
+  });
+  updateBatchApproveButton();
+}
+
+function updateBatchApproveButton() {
+  const checkboxes = document.querySelectorAll(".adm-dep-checkbox");
+  const selectAllCheckbox = document.getElementById("adm-select-all-deps");
+  const batchBtn = document.getElementById("adm-batch-approve-btn");
+  const batchCount = document.getElementById("adm-batch-count");
+  
+  let checkedCount = 0;
+  checkboxes.forEach(cb => {
+    const card = document.getElementById(`adm-dep-card-${cb.value}`);
+    if (cb.checked) {
+      checkedCount++;
+      if (card) {
+        card.classList.remove("border-slate-900");
+        card.classList.add("border-emerald-500/50", "shadow-[0_0_15px_-3px_rgba(16,185,129,0.15)]");
+      }
+    } else {
+      if (card) {
+        card.classList.add("border-slate-900");
+        card.classList.remove("border-emerald-500/50", "shadow-[0_0_15px_-3px_rgba(16,185,129,0.15)]");
+      }
+    }
+  });
+  
+  if (selectAllCheckbox) {
+    selectAllCheckbox.checked = checkedCount > 0 && checkedCount === checkboxes.length;
+  }
+  
+  if (batchBtn && batchCount) {
+    if (checkedCount > 0) {
+      batchBtn.classList.remove("hidden");
+      batchBtn.classList.add("flex");
+      batchCount.textContent = checkedCount;
+    } else {
+      batchBtn.classList.add("hidden");
+      batchBtn.classList.remove("flex");
+    }
+  }
+}
+
+function approveSelectedDeposits() {
+  const checkboxes = document.querySelectorAll(".adm-dep-checkbox:checked");
+  if (checkboxes.length === 0) return;
+  
+  if (!confirm(`Pretende APROVAR os ${checkboxes.length} depósitos selecionados?`)) return;
+  
+  const deposits = window.database.getDeposits();
+  const users = window.database.getUsers();
+  const transactions = window.database.getTransactions();
+  const commissions = window.database.getCommissions();
+  
+  checkboxes.forEach(cb => {
+    const depositId = cb.value;
+    const depIdx = deposits.findIndex(d => d.id === depositId);
+    if (depIdx === -1 || deposits[depIdx].status !== 'pending') return;
+    
+    const deposit = deposits[depIdx];
+    deposits[depIdx].status = 'approved';
+    
+    const txIdx = transactions.findIndex(t => t.phone === deposit.phone && t.type === 'deposit' && t.status === 'pending' && t.amount === deposit.amount);
+    if (txIdx !== -1) {
+      transactions[txIdx].status = 'completed';
+      transactions[txIdx].details = `Depósito Aprovado (${deposit.bankName || 'Cripto'})`;
+    }
+    
+    const userIdx = users.findIndex(u => u.phone === deposit.phone);
+    if (userIdx !== -1) {
+      users[userIdx].balance += deposit.amount;
+      const depositor = users[userIdx];
+      
+      // Level 1 Commission (10%)
+      if (depositor.referredBy) {
+        const sponsor1Idx = users.findIndex(u => u.referralCode === depositor.referredBy);
+        if (sponsor1Idx !== -1) {
+          const sponsor1 = users[sponsor1Idx];
+          const comm1 = deposit.amount * 0.10;
+          users[sponsor1Idx].balance += comm1;
+          
+          commissions.push({ id: `COMM-L1-${Date.now()}-${deposit.id}`, phone: sponsor1.phone, fromPhone: depositor.phone, fromName: depositor.name, level: 1, amount: comm1, createdAt: new Date().toISOString() });
+          transactions.unshift({ id: `TX-COMM1-${Date.now()}-${deposit.id}`, phone: sponsor1.phone, type: 'referral_bonus', amount: comm1, status: 'completed', details: `Bónus recomendação Direta (Nível 1 de ${depositor.name})`, createdAt: new Date().toISOString() });
+          
+          // Level 2 Commission (5%)
+          if (sponsor1.referredBy) {
+            const sponsor2Idx = users.findIndex(u => u.referralCode === sponsor1.referredBy);
+            if (sponsor2Idx !== -1) {
+              const sponsor2 = users[sponsor2Idx];
+              const comm2 = deposit.amount * 0.05;
+              users[sponsor2Idx].balance += comm2;
+              
+              commissions.push({ id: `COMM-L2-${Date.now()}-${deposit.id}`, phone: sponsor2.phone, fromPhone: depositor.phone, fromName: depositor.name, level: 2, amount: comm2, createdAt: new Date().toISOString() });
+              transactions.unshift({ id: `TX-COMM2-${Date.now()}-${deposit.id}`, phone: sponsor2.phone, type: 'referral_bonus', amount: comm2, status: 'completed', details: `Bónus recomendação Rede (Nível 2 de ${depositor.name})`, createdAt: new Date().toISOString() });
+              
+              // Level 3 Commission (2%)
+              if (sponsor2.referredBy) {
+                const sponsor3Idx = users.findIndex(u => u.referralCode === sponsor2.referredBy);
+                if (sponsor3Idx !== -1) {
+                  const sponsor3 = users[sponsor3Idx];
+                  const comm3 = deposit.amount * 0.02;
+                  users[sponsor3Idx].balance += comm3;
+                  
+                  commissions.push({ id: `COMM-L3-${Date.now()}-${deposit.id}`, phone: sponsor3.phone, fromPhone: depositor.phone, fromName: depositor.name, level: 3, amount: comm3, createdAt: new Date().toISOString() });
+                  transactions.unshift({ id: `TX-COMM3-${Date.now()}-${deposit.id}`, phone: sponsor3.phone, type: 'referral_bonus', amount: comm3, status: 'completed', details: `Bónus recomendação Rede (Nível 3 de ${depositor.name})`, createdAt: new Date().toISOString() });
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+  
+  window.database.saveDeposits(deposits);
+  window.database.saveUsers(users);
+  window.database.saveTransactions(transactions);
+  window.database.saveCommissions(commissions);
+  
+  if (currentUser) {
+    const freshUser = users.find(u => u.phone === currentUser.phone);
+    if (freshUser) {
+      currentUser = freshUser;
+      localStorage.setItem("moneyao_logged_in_user", JSON.stringify(currentUser));
+    }
+  }
+  
+  const selectAllCheckbox = document.getElementById("adm-select-all-deps");
+  if (selectAllCheckbox) selectAllCheckbox.checked = false;
+  
+  updateDashboardData();
+  renderAdminPanel();
+}
+
+window.toggleAllDeposits = toggleAllDeposits;
+window.updateBatchApproveButton = updateBatchApproveButton;
+window.approveSelectedDeposits = approveSelectedDeposits;

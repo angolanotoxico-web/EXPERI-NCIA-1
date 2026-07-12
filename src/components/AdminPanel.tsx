@@ -15,6 +15,7 @@ interface AdminPanelProps {
   giftCodes: GiftCode[];
   transactions: Transaction[];
   onApproveDeposit: (depositId: string) => void;
+  onBatchApproveDeposits?: (depositIds: string[]) => void;
   onRejectDeposit: (depositId: string) => void;
   onApproveWithdrawal: (withdrawalId: string) => void;
   onRejectWithdrawal: (withdrawalId: string) => void;
@@ -32,6 +33,7 @@ export default function AdminPanel({
   giftCodes,
   transactions,
   onApproveDeposit,
+  onBatchApproveDeposits,
   onRejectDeposit,
   onApproveWithdrawal,
   onRejectWithdrawal,
@@ -51,6 +53,9 @@ export default function AdminPanel({
   // Selected receipt popup state
   const [receiptUrlPopup, setReceiptUrlPopup] = useState<string | null>(null);
   const [receiptNamePopup, setReceiptNamePopup] = useState<string | null>(null);
+
+  // Batch selections
+  const [selectedDeposits, setSelectedDeposits] = useState<Set<string>>(new Set());
 
   // User password management state
   const [usrPasswords, setUsrPasswords] = useState<Record<string, string>>({});
@@ -243,7 +248,40 @@ Deseja continuar?`;
         {/* Subtab 1: Deposits Auditing */}
         {activeSubTab === 'deposits' && (
           <div className="space-y-4">
-            <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Comprovativos de Depósitos em Auditoria</h3>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">Comprovativos de Depósitos em Auditoria</h3>
+              {deposits.filter(d => d.status === 'pending').length > 0 && onBatchApproveDeposits && (
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-2 cursor-pointer group">
+                    <input 
+                      type="checkbox" 
+                      className="w-4 h-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-slate-950 cursor-pointer"
+                      checked={selectedDeposits.size === deposits.filter(d => d.status === 'pending').length}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedDeposits(new Set(deposits.filter(d => d.status === 'pending').map(d => d.id)));
+                        } else {
+                          setSelectedDeposits(new Set());
+                        }
+                      }}
+                    />
+                    <span className="text-[10px] font-bold text-slate-400 group-hover:text-slate-300 uppercase">Selecionar Todos</span>
+                  </label>
+                  {selectedDeposits.size > 0 && (
+                    <button
+                      onClick={() => {
+                        onBatchApproveDeposits(Array.from(selectedDeposits));
+                        setSelectedDeposits(new Set());
+                      }}
+                      className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10px] font-bold rounded-lg transition-all shadow-lg shadow-emerald-500/20 active:scale-95 flex items-center gap-1.5"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      Aprovar Selecionados ({selectedDeposits.size})
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
 
             {deposits.filter(d => d.status === 'pending').length === 0 ? (
               <div className="text-center py-10 text-slate-500 text-xs font-medium">
@@ -252,14 +290,29 @@ Deseja continuar?`;
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {deposits.filter(d => d.status === 'pending').map((dep) => (
-                  <div key={dep.id} className="bg-slate-950 p-5 rounded-xl border border-slate-850 flex flex-col justify-between">
+                  <div key={dep.id} className={`bg-slate-950 p-5 rounded-xl border flex flex-col justify-between transition-colors ${selectedDeposits.has(dep.id) ? 'border-emerald-500/50 shadow-[0_0_15px_-3px_rgba(16,185,129,0.15)]' : 'border-slate-850'}`}>
                     <div className="space-y-4">
                       
                       {/* User Header */}
-                      <div className="flex items-center justify-between border-b border-slate-900 pb-3">
-                        <div>
-                          <p className="text-xs font-bold text-white">{dep.userName}</p>
-                          <p className="text-[9px] text-slate-500 font-mono">{dep.phone}</p>
+                      <div className="flex items-start justify-between border-b border-slate-900 pb-3">
+                        <div className="flex items-start gap-3">
+                          {onBatchApproveDeposits && (
+                            <input 
+                              type="checkbox" 
+                              className="mt-0.5 w-4 h-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-slate-950 cursor-pointer"
+                              checked={selectedDeposits.has(dep.id)}
+                              onChange={(e) => {
+                                const newSet = new Set(selectedDeposits);
+                                if (e.target.checked) newSet.add(dep.id);
+                                else newSet.delete(dep.id);
+                                setSelectedDeposits(newSet);
+                              }}
+                            />
+                          )}
+                          <div>
+                            <p className="text-xs font-bold text-white leading-none mb-1">{dep.userName}</p>
+                            <p className="text-[9px] text-slate-500 font-mono leading-none">{dep.phone}</p>
+                          </div>
                         </div>
                         <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/10">
                           {dep.amount.toLocaleString('pt-PT')} Kz

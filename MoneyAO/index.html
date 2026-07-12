@@ -801,9 +801,20 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Deposits validation -->
         <div class="glass-card p-6 rounded-2xl space-y-4">
-          <h3 class="text-xs font-bold uppercase text-emerald-400 tracking-wider flex items-center gap-1.5">
-            <i data-lucide="clock" class="h-4 w-4"></i> Auditar Depósitos Pendentes
-          </h3>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 class="text-xs font-bold uppercase text-emerald-400 tracking-wider flex items-center gap-1.5">
+              <i data-lucide="clock" class="h-4 w-4"></i> Auditar Depósitos Pendentes
+            </h3>
+            <div id="adm-batch-controls" class="hidden items-center gap-3">
+              <label class="flex items-center gap-2 cursor-pointer group">
+                <input type="checkbox" id="adm-select-all-deps" class="w-4 h-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-slate-950 cursor-pointer" onchange="toggleAllDeposits(this)">
+                <span class="text-[10px] font-bold text-slate-400 group-hover:text-slate-300 uppercase">Selecionar Todos</span>
+              </label>
+              <button id="adm-batch-approve-btn" onclick="approveSelectedDeposits()" class="hidden px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10px] font-bold rounded-lg transition-all shadow-lg shadow-emerald-500/20 active:scale-95 items-center gap-1.5">
+                <i data-lucide="check" class="h-3.5 w-3.5"></i> Aprovar (<span id="adm-batch-count">0</span>)
+              </button>
+            </div>
+          </div>
           <div id="adm-deposits-list" class="space-y-3 overflow-y-auto max-h-[300px] scrollbar-hide">
             <!-- Dynamically populated -->
             <p class="text-center py-6 text-xs text-slate-500">Sem depósitos pendentes.</p>
