@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { 
   ShieldCheck, Users, ArrowUpRight, ArrowDownLeft, FileText, Check, 
   X, Trash2, Plus, Gift, CreditCard, ExternalLink, Calendar, Ban,
-  Eye, EyeOff
+  Eye, EyeOff, Download
 } from 'lucide-react';
 import { User, Deposit, Withdrawal, GiftCode, Transaction } from '../types';
 
@@ -50,6 +50,7 @@ export default function AdminPanel({
 
   // Selected receipt popup state
   const [receiptUrlPopup, setReceiptUrlPopup] = useState<string | null>(null);
+  const [receiptNamePopup, setReceiptNamePopup] = useState<string | null>(null);
 
   // User password management state
   const [usrPasswords, setUsrPasswords] = useState<Record<string, string>>({});
@@ -281,7 +282,10 @@ Deseja continuar?`;
                             <FileText className="h-4 w-4 text-emerald-400" />
                             <span className="text-slate-300 font-bold truncate max-w-[160px]">{dep.receiptName}</span>
                             <button
-                              onClick={() => setReceiptUrlPopup(dep.receiptUrl)}
+                              onClick={() => {
+                                setReceiptUrlPopup(dep.receiptUrl);
+                                setReceiptNamePopup(dep.receiptName);
+                              }}
                               className="text-[9px] text-emerald-400 hover:text-emerald-300 hover:underline flex items-center gap-0.5 cursor-pointer font-bold ml-auto"
                             >
                               <span>Visualizar</span>
@@ -570,7 +574,7 @@ Deseja continuar?`;
       {/* Full-Fidelity Visualizer Document Receipt Popup Modal */}
       {receiptUrlPopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm" onClick={() => setReceiptUrlPopup(null)} />
+          <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm" onClick={() => { setReceiptUrlPopup(null); setReceiptNamePopup(null); }} />
           
           <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 relative z-10 shadow-2xl flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
@@ -582,7 +586,7 @@ Deseja continuar?`;
                 </div>
               </div>
               <button
-                onClick={() => setReceiptUrlPopup(null)}
+                onClick={() => { setReceiptUrlPopup(null); setReceiptNamePopup(null); }}
                 className="text-slate-400 hover:text-white rounded-lg p-1 hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
@@ -590,54 +594,104 @@ Deseja continuar?`;
             </div>
 
             {/* Document display container */}
-            <div className="flex-1 overflow-auto bg-slate-950 border border-slate-850 rounded-xl p-8 flex flex-col items-center justify-center min-h-[300px]">
-              
-              {/* If it is an uploaded image, we can render the object url directly! */}
-              {receiptUrlPopup.startsWith('blob:') || receiptUrlPopup.startsWith('data:image') ? (
-                <img 
-                  src={receiptUrlPopup} 
-                  alt="Comprovante de pagamento" 
-                  className="max-h-[50vh] max-w-full rounded-lg object-contain shadow-md"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                // Custom beautiful dummy digital receipt graphic
-                <div className="w-full max-w-sm bg-white text-slate-900 p-6 rounded-lg shadow-xl font-mono text-xs border border-slate-300">
-                  <div className="text-center border-b border-dashed border-slate-400 pb-4 mb-4">
-                    <h5 className="font-black text-sm tracking-widest text-emerald-600">MONEYAO COMPROVANTE</h5>
-                    <p className="text-[9px] text-slate-500">Aportes Internacionais, S.A.</p>
-                    <p className="text-[9px] text-slate-500">Luanda, Angola</p>
-                  </div>
-                  
-                  <div className="space-y-2 text-[10px]">
-                    <div className="flex justify-between">
-                      <span>Ref Transação:</span>
-                      <span className="font-bold">M_DEP_MOCK_10293</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Data de Processamento:</span>
-                      <span>{new Date().toLocaleDateString('pt-PT')}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Destino:</span>
-                      <span className="font-bold">Aportes MoneyAO BAI</span>
-                    </div>
-                    <div className="flex justify-between border-t border-dashed border-slate-300 pt-2 mt-2 font-bold text-xs text-emerald-700">
-                      <span>Montante Creditado:</span>
-                      <span>80.000,00 Kz</span>
-                    </div>
-                  </div>
+            <div className="flex-1 overflow-auto bg-slate-950 border border-slate-850 rounded-xl p-6 flex flex-col items-center justify-center min-h-[350px]">
+              {(() => {
+                const isImage = receiptUrlPopup.startsWith('data:image/') || 
+                                receiptUrlPopup.startsWith('blob:') ||
+                                /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(receiptNamePopup || '');
+                const isPdf = receiptUrlPopup.startsWith('data:application/pdf') || 
+                              /\.(pdf)$/i.test(receiptNamePopup || '');
 
-                  <div className="text-center border-t border-dashed border-slate-300 pt-4 mt-6 text-[8px] text-slate-400 leading-normal">
-                    Este documento é a representação visual do comprovativo enviado eletronicamente pelo utilizador de forma segura.
-                  </div>
-                </div>
-              )}
-
+                if (isImage) {
+                  return (
+                    <div className="flex flex-col items-center gap-4 w-full">
+                      <img 
+                        src={receiptUrlPopup} 
+                        alt="Comprovativo de pagamento" 
+                        className="max-h-[45vh] max-w-full rounded-lg object-contain shadow-md border border-slate-800"
+                        referrerPolicy="no-referrer"
+                      />
+                      <div className="flex gap-2">
+                        <a 
+                          href={receiptUrlPopup} 
+                          download={receiptNamePopup || 'comprovativo.png'}
+                          className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-lg shadow-emerald-500/15 cursor-pointer transition-transform active:scale-95"
+                        >
+                          <Download className="h-3.5 w-3.5" /> Descarregar Imagem
+                        </a>
+                        <a 
+                          href={receiptUrlPopup} 
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer transition-transform active:scale-95"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" /> Abrir Original
+                        </a>
+                      </div>
+                    </div>
+                  );
+                } else if (isPdf) {
+                  return (
+                    <div className="flex flex-col items-center gap-4 w-full h-full">
+                      <iframe 
+                        src={receiptUrlPopup} 
+                        title="Comprovativo PDF" 
+                        className="w-full h-[40vh] rounded-lg border border-slate-800 bg-white"
+                      />
+                      <div className="flex gap-2">
+                        <a 
+                          href={receiptUrlPopup} 
+                          download={receiptNamePopup || 'comprovativo.pdf'}
+                          className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-lg shadow-emerald-500/15 cursor-pointer transition-transform active:scale-95"
+                        >
+                          <Download className="h-3.5 w-3.5" /> Descarregar PDF
+                        </a>
+                        <a 
+                          href={receiptUrlPopup} 
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer transition-transform active:scale-95"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" /> Abrir em Nova Aba
+                        </a>
+                      </div>
+                    </div>
+                  );
+                } else {
+                  return (
+                    <div className="flex flex-col items-center justify-center p-6 text-center space-y-4 w-full">
+                      <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                        <FileText className="h-8 w-8" />
+                      </div>
+                      <div className="space-y-1">
+                        <h5 className="font-bold text-white text-sm break-all max-w-xs">{receiptNamePopup || 'comprovativo_documento'}</h5>
+                        <p className="text-[10px] text-slate-500 uppercase font-mono">Formato de Ficheiro Geral</p>
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2 pt-2 w-full max-w-xs">
+                        <a 
+                          href={receiptUrlPopup} 
+                          download={receiptNamePopup || 'comprovativo'}
+                          className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/15 cursor-pointer transition-transform active:scale-95"
+                        >
+                          <Download className="h-3.5 w-3.5" /> Descarregar Ficheiro
+                        </a>
+                        <a 
+                          href={receiptUrlPopup} 
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-transform active:scale-95"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" /> Abrir
+                        </a>
+                      </div>
+                    </div>
+                  );
+                }
+              })()}
             </div>
 
             <button
-              onClick={() => setReceiptUrlPopup(null)}
+              onClick={() => { setReceiptUrlPopup(null); setReceiptNamePopup(null); }}
               className="w-full mt-4 py-2 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-all cursor-pointer"
             >
               Fechar Visualizador

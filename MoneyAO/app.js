@@ -1186,9 +1186,10 @@ function renderAdmin() {
         </div>
         
         <!-- Document Link -->
-        <a href="${dep.receiptUrl}" target="_blank" class="block text-[10px] text-emerald-400 hover:underline font-semibold">
-          Visualizar Comprovativo de Transferência ↗
-        </a>
+        <button onclick="openStaticReceipt('${dep.receiptUrl.replace(/'/g, "\\'")}', '${(dep.receiptName || 'comprovativo').replace(/'/g, "\\'")}')" class="w-full py-1.5 rounded-lg bg-slate-950 hover:bg-slate-900 border border-slate-800 text-emerald-400 hover:text-emerald-300 font-bold text-[10px] uppercase flex items-center justify-center gap-1.5 transition-all">
+          <i data-lucide="external-link" class="h-3 w-3"></i>
+          <span>Visualizar Comprovativo</span>
+        </button>
         
         <!-- Controls -->
         <div class="flex gap-2 pt-2 border-t border-slate-900">
@@ -1667,3 +1668,78 @@ function triggerYieldDistribution() {
     renderTabContent(activeTab);
   }
 }
+
+// Universal Static Receipt Modal Viewer
+function openStaticReceipt(url, name) {
+  const modal = document.getElementById("static-receipt-modal");
+  const content = document.getElementById("static-receipt-content");
+  if (!modal || !content) return;
+
+  const isImage = url.startsWith('data:image/') || url.startsWith('blob:') || /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(name || '');
+  const isPdf = url.startsWith('data:application/pdf') || /\.(pdf)$/i.test(name || '');
+
+  let htmlContent = '';
+  if (isImage) {
+    htmlContent = `
+      <div class="flex flex-col items-center gap-4 w-full">
+        <img src="${url}" alt="Comprovativo" class="max-h-[45vh] max-w-full rounded-lg object-contain shadow-md border border-slate-800" referrerPolicy="no-referrer" />
+        <div class="flex gap-2">
+          <a href="${url}" download="${name || 'comprovativo.png'}" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-lg shadow-emerald-500/15 transition-transform active:scale-95 text-center">
+            Descarregar Imagem
+          </a>
+          <a href="${url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-transform active:scale-95 text-center">
+            Abrir Original
+          </a>
+        </div>
+      </div>
+    `;
+  } else if (isPdf) {
+    htmlContent = `
+      <div class="flex flex-col items-center gap-4 w-full h-full">
+        <iframe src="${url}" title="Comprovativo PDF" class="w-full h-[40vh] rounded-lg border border-slate-800 bg-white"></iframe>
+        <div class="flex gap-2">
+          <a href="${url}" download="${name || 'comprovativo.pdf'}" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-lg shadow-emerald-500/15 transition-transform active:scale-95 text-center">
+            Descarregar PDF
+          </a>
+          <a href="${url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-transform active:scale-95 text-center">
+            Abrir em Nova Aba
+          </a>
+        </div>
+      </div>
+    `;
+  } else {
+    htmlContent = `
+      <div class="flex flex-col items-center justify-center p-6 text-center space-y-4 w-full">
+        <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+          <i data-lucide="file-text" class="h-8 w-8"></i>
+        </div>
+        <div class="space-y-1">
+          <h5 class="font-bold text-white text-sm break-all max-w-xs">${name || 'comprovativo_documento'}</h5>
+          <p class="text-[10px] text-slate-500 uppercase font-mono">Formato de Ficheiro Geral</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2 pt-2 w-full max-w-xs">
+          <a href="${url}" download="${name || 'comprovativo'}" class="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/15 transition-transform active:scale-95 text-center">
+            Descarregar Ficheiro
+          </a>
+          <a href="${url}" target="_blank" rel="noopener noreferrer" class="py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-transform active:scale-95 text-center">
+            Abrir
+          </a>
+        </div>
+      </div>
+    `;
+  }
+
+  content.innerHTML = htmlContent;
+  modal.classList.remove("hidden");
+  if (window.lucide) {
+    window.lucide.createIcons();
+  }
+}
+
+function closeStaticReceiptModal() {
+  const modal = document.getElementById("static-receipt-modal");
+  if (modal) modal.classList.add("hidden");
+}
+
+window.openStaticReceipt = openStaticReceipt;
+window.closeStaticReceiptModal = closeStaticReceiptModal;

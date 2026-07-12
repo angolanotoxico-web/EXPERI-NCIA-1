@@ -131,22 +131,26 @@ export default function Deposits({ currentUser, onSubmitDeposit }: DepositsProps
       return;
     }
 
-    // Create a local blob URL for display
-    const receiptUrl = URL.createObjectURL(file);
-    const receiptName = file.name;
+    // Convert file to Base64 data URL so it persists and is visible to the admin
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const receiptUrl = reader.result as string;
+      const receiptName = file.name;
 
-    onSubmitDeposit(
-      numericAmount,
-      method,
-      method === 'crypto' ? 'Cripto TRC20' : bank,
-      txId.trim().toUpperCase(),
-      receiptName,
-      receiptUrl
-    );
+      onSubmitDeposit(
+        numericAmount,
+        method,
+        method === 'crypto' ? 'Cripto TRC20' : bank,
+        txId.trim().toUpperCase(),
+        receiptName,
+        receiptUrl
+      );
 
-    setSuccess(`O comprovativo de depósito de ${numericAmount.toLocaleString('pt-PT')} Kz foi enviado para validação de forma segura!`);
-    setTxId('');
-    setFile(null);
+      setSuccess(`O comprovativo de depósito de ${numericAmount.toLocaleString('pt-PT')} Kz foi enviado para validação de forma segura!`);
+      setTxId('');
+      setFile(null);
+    };
+    reader.readAsDataURL(file);
   };
 
   const currentDetails = method === 'crypto' ? cryptoDetails : bankAccounts[bank];
@@ -409,7 +413,7 @@ export default function Deposits({ currentUser, onSubmitDeposit }: DepositsProps
                   type="file"
                   ref={fileInputRef}
                   onChange={handleFileChange}
-                  accept="image/*,application/pdf"
+                  accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt,.zip,.rar"
                   className="hidden"
                 />
 

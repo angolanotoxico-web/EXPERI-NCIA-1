@@ -524,10 +524,10 @@
             <div>
               <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Carregar Comprovativo Eletrónico</label>
               <div class="border border-dashed border-slate-800 rounded-xl p-4 bg-slate-950/20 hover:bg-slate-950/40 transition-all flex flex-col items-center justify-center gap-2 text-center cursor-pointer relative">
-                <input type="file" id="deposit-proof-file" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" onchange="updateProofFileName(this)" />
+                <input type="file" id="deposit-proof-file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt,.zip,.rar" class="absolute inset-0 opacity-0 cursor-pointer" onchange="updateProofFileName(this)" />
                 <i data-lucide="upload-cloud" class="h-8 w-8 text-slate-500"></i>
-                <span id="deposit-file-label" class="text-xs text-slate-400">Arraste ou clique para selecionar imagem do comprovativo</span>
-                <span class="text-[9px] text-slate-500">Formatos aceites: JPG, PNG. Tamanho máx: 5MB</span>
+                <span id="deposit-file-label" class="text-xs text-slate-400">Arraste ou clique para selecionar comprovativo eletrónico</span>
+                <span class="text-[9px] text-slate-500">Formatos aceites: Imagens, PDF, Word, Excel, TXT, ZIP. Máx: 5MB</span>
               </div>
             </div>
 
@@ -907,6 +907,34 @@
 
     </div>
   </nav>
+
+  <!-- Modal de Visualização de Comprovativo Eletrónico -->
+  <div id="static-receipt-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-950/90 backdrop-blur-sm" onclick="closeStaticReceiptModal()"></div>
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 relative z-10 shadow-2xl flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-text" class="h-5 w-5 text-emerald-400"></i>
+          <div>
+            <h4 class="font-bold text-white text-sm">Visualizador de Comprovativos (MoneyAO)</h4>
+            <p class="text-[9px] text-slate-500">Auditoria eletrónica em tempo real</p>
+          </div>
+        </div>
+        <button onclick="closeStaticReceiptModal()" class="text-slate-400 hover:text-white rounded-lg p-1 hover:bg-slate-800 transition-colors">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <!-- Content Container -->
+      <div id="static-receipt-content" class="flex-1 overflow-auto bg-slate-950 border border-slate-850 rounded-xl p-6 flex flex-col items-center justify-center min-h-[350px]">
+        <!-- Will be dynamically populated via Javascript -->
+      </div>
+
+      <button onclick="closeStaticReceiptModal()" class="w-full mt-4 py-2 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-xs font-semibold text-slate-400 hover:text-white rounded-xl transition-all">
+        Fechar Visualizador
+      </button>
+    </div>
+  </div>
 
   <!-- Script Modules -->
   <script src="./database.js"></script>
