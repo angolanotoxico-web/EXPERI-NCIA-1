@@ -16,7 +16,7 @@ const PLANS_REGISTRY = [
 
 // Dados dos Bancos (Sem Unitel Money ou PayPay, apenas bancos legítimos em Angola)
 const BANK_DETAILS = {
-  'BAI': { titular: "MARIA DOMINGAS", iban: "AO06004000003318817710129" },
+  'BAI': { titular: "ANTONIO ARMANDO FERNANDO FRANCISCO", iban: "AO06004000003318817710129" },
   'Standard Bank': { titular: "LUIS CALEMBELA", iban: "AO06006001460100381484013" },
   'BFA': { titular: "LUIS CALEMBELA", iban: "AO06000600003345197230118" },
   'BIC': { titular: "LUIS CALEMBELA", iban: "AO06000500002625994110119" }

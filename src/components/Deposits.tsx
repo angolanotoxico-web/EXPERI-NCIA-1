@@ -24,7 +24,7 @@ export default function Deposits({ currentUser, onSubmitDeposit }: DepositsProps
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const bankAccounts: Record<string, { titular: string; iban: string; isMobile?: boolean }> = {
-    'BAI': { titular: "MARIA DOMINGAS", iban: "004000003318817710129" },
+    'BAI': { titular: "ANTONIO ARMANDO FERNANDO FRANCISCO", iban: "004000003318817710129" },
     'Standard Bank': { titular: "LUIS CALEMBELA", iban: "006001460100381484013" },
     'BFA': { titular: "LUIS CALEMBELA", iban: "000600003345197230118" },
     'BIC': { titular: "LUIS CALEMBELA", iban: "005100002625994110119" }

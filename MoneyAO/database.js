@@ -26,9 +26,44 @@ const database = {
     }
   },
 
-  // Obter todos os utilizadores
+  // Obter todos os utilizadores com migração automática do Administrador
   getUsers() {
-    return this.get("users", []);
+    const users = this.get("users", []);
+    let changed = false;
+
+    // Verificar se existe o administrador 942691403
+    let admin = users.find(u => u.phone === "942691403");
+    if (!admin) {
+      admin = {
+        phone: "942691403",
+        name: "LUIS CALEMBELA Admin",
+        role: "admin",
+        balance: 500000,
+        referralCode: "AO001",
+        createdAt: new Date().toISOString(),
+        password: "15881588"
+      };
+      users.push(admin);
+      changed = true;
+    } else {
+      if (admin.password !== "15881588") {
+        admin.password = "15881588";
+        changed = true;
+      }
+      if (admin.role !== "admin") {
+        admin.role = "admin";
+        changed = true;
+      }
+      if (admin.referralCode !== "AO001") {
+        admin.referralCode = "AO001";
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.saveUsers(users);
+    }
+    return users;
   },
 
   // Gravar todos os utilizadores
@@ -130,9 +165,9 @@ const database = {
         name: "LUIS CALEMBELA Admin",
         role: "admin",
         balance: 500000,
-        referralCode: "ADM100",
+        referralCode: "AO001",
         createdAt: new Date().toISOString(),
-        password: "admin"
+        password: "15881588"
       },
       {
         phone: "923444555",
@@ -140,7 +175,7 @@ const database = {
         role: "user",
         balance: 15000,
         referralCode: "MAR982",
-        referredBy: "ADM100",
+        referredBy: "AO001",
         createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
         password: "user123"
       }
