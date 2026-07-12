@@ -96,10 +96,21 @@ const database = {
     this.set("commissions", commissions);
   },
 
+  // Obter investimentos a prazo fixo
+  getFixedTermInvestments() {
+    return this.get("fixedTermInvestments", []);
+  },
+
+  // Gravar investimentos a prazo fixo
+  saveFixedTermInvestments(investments) {
+    this.set("fixedTermInvestments", investments);
+  },
+
   // Resetar toda a base de dados
   clearAll() {
     localStorage.removeItem(DB_PREFIX + "users");
     localStorage.removeItem(DB_PREFIX + "activePlans");
+    localStorage.removeItem(DB_PREFIX + "fixedTermInvestments");
     localStorage.removeItem(DB_PREFIX + "deposits");
     localStorage.removeItem(DB_PREFIX + "withdrawals");
     localStorage.removeItem(DB_PREFIX + "giftcodes");
@@ -125,10 +136,10 @@ const database = {
       },
       {
         phone: "923444555",
-        name: "António Armando",
+        name: "Maria Domingas",
         role: "user",
         balance: 15000,
-        referralCode: "ANT982",
+        referralCode: "MAR982",
         referredBy: "ADM100",
         createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
         password: "user123"
@@ -154,7 +165,7 @@ const database = {
       {
         id: "DEP-101",
         phone: "923444555",
-        userName: "António Armando",
+        userName: "Maria Domingas",
         amount: 8000,
         method: "bank",
         bankName: "BAI",
@@ -167,7 +178,7 @@ const database = {
       {
         id: "DEP-102",
         phone: "923444555",
-        userName: "António Armando",
+        userName: "Maria Domingas",
         amount: 15000,
         method: "bank",
         bankName: "BFA",
@@ -183,10 +194,10 @@ const database = {
       {
         id: "WIT-101",
         phone: "923444555",
-        userName: "António Armando",
+        userName: "Maria Domingas",
         amount: 5000,
         bankName: "BFA",
-        accountHolder: "António Armando",
+        accountHolder: "Maria Domingas",
         iban: "AO06000600001234567890123",
         status: "pending",
         createdAt: new Date().toISOString()
@@ -247,7 +258,7 @@ const database = {
         id: "COMM-1",
         phone: "942691403", // Admin
         fromPhone: "923444555",
-        fromName: "António Armando",
+        fromName: "Maria Domingas",
         level: 1,
         amount: 800, // 10% on 8000
         createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()

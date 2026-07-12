@@ -294,6 +294,17 @@
           <div class="text-center py-8 text-xs text-slate-500">Nenhum plano ativo encontrado.</div>
         </div>
       </div>
+
+      <!-- Active Fixed Term Section -->
+      <div class="glass-card p-6 rounded-2xl space-y-4 mt-6">
+        <h3 class="text-xs font-bold uppercase text-white tracking-wider flex items-center gap-1.5">
+          <i data-lucide="calendar" class="h-4 w-4 text-emerald-400"></i> Meus Fundos a Prazo Fixo
+        </h3>
+        <div id="dash-active-fixed-container">
+          <!-- Dynamically populated in app.js -->
+          <div class="text-center py-8 text-xs text-slate-500">Nenhum investimento a prazo fixo ativo encontrado.</div>
+        </div>
+      </div>
     </section>
 
     <!-- 3. PLANS VIEW -->
@@ -303,16 +314,148 @@
           <i data-lucide="trending-up" class="text-emerald-400 h-5 w-5"></i> Planos de Investimento AO
         </h2>
         <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-          Selecione o seu plano e ative canais automáticos de rendimento passivo. Cada plano rende juros creditados a cada 24 horas na sua carteira. Pode manter até <strong class="text-emerald-400">5 planos ativos de cada categoria</strong> em simultâneo.
+          Selecione a sua categoria de investimento para gerar rentabilidade e multiplicar os seus fundos em Kwanza de forma totalmente automatizada.
         </p>
+      </div>
+
+      <!-- Tab Navigation inside Plans -->
+      <div class="flex gap-2 bg-slate-900/60 p-1.5 rounded-xl border border-slate-800/80 max-w-md">
+        <button id="btn-tab-daily" onclick="switchPlanType('daily')" class="flex-1 py-2 px-3 text-xs font-bold rounded-lg transition-all cursor-pointer bg-emerald-500 text-slate-950 shadow-md">
+          Rendimento Diário
+        </button>
+        <button id="btn-tab-fixed" onclick="switchPlanType('fixed_term')" class="flex-1 py-2 px-3 text-xs font-bold rounded-lg transition-all cursor-pointer text-slate-400 hover:text-white hover:bg-slate-800/50">
+          Fundos a Prazo Fixo
+        </button>
       </div>
 
       <!-- Alert / Success Messages -->
       <div id="plans-purchase-alert" class="hidden p-4 rounded-xl text-sm font-medium border"></div>
 
-      <!-- Plans Grid -->
-      <div id="plans-grid-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <!-- Dynamically populated in app.js -->
+      <!-- Daily Plans View -->
+      <div id="daily-plans-wrapper" class="space-y-4">
+        <div class="text-xs text-slate-400 px-1">
+          Cada plano diário rende juros creditados a cada 24 horas na sua carteira. Pode manter até <strong class="text-emerald-400">5 planos ativos de cada categoria</strong> em simultâneo.
+        </div>
+        <!-- Plans Grid -->
+        <div id="plans-grid-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Dynamically populated in app.js -->
+        </div>
+      </div>
+
+      <!-- Fixed Term Plans View -->
+      <div id="fixed-term-wrapper" class="hidden space-y-6">
+        <div class="text-xs text-slate-400 px-1">
+          Bloqueie fundos sob custódia e recolha juros acumulados robustos no término do prazo. Os valores de resgate são creditados automaticamente na sua conta MoneyAO.
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 space-y-6">
+            <!-- Step 1: Select Term -->
+            <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-800/80 space-y-4">
+              <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-mono">1</span>
+                Selecione o Prazo de Bloqueio
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <button id="ft-term-30" onclick="selectFtTerm(30)" class="p-4 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between bg-emerald-500/10 border-emerald-500">
+                  <div>
+                    <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Período Curto</span>
+                    <span class="text-lg font-black text-white">30 Dias</span>
+                  </div>
+                  <div class="mt-4 flex items-center justify-between">
+                    <span class="text-xs text-slate-400">Retorno:</span>
+                    <span class="text-xs font-bold text-emerald-400 font-mono">+50%</span>
+                  </div>
+                </button>
+                <button id="ft-term-60" onclick="selectFtTerm(60)" class="p-4 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between bg-slate-950/40 border-slate-850 hover:border-slate-800 hover:bg-slate-950/60">
+                  <div>
+                    <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Período Médio</span>
+                    <span class="text-lg font-black text-white">60 Dias</span>
+                  </div>
+                  <div class="mt-4 flex items-center justify-between">
+                    <span class="text-xs text-slate-400">Retorno:</span>
+                    <span class="text-xs font-bold text-emerald-400 font-mono">+150%</span>
+                  </div>
+                </button>
+                <button id="ft-term-90" onclick="selectFtTerm(90)" class="p-4 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between bg-slate-950/40 border-slate-850 hover:border-slate-800 hover:bg-slate-950/60">
+                  <div>
+                    <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Período Longo</span>
+                    <span class="text-lg font-black text-white">90 Dias</span>
+                  </div>
+                  <div class="mt-4 flex items-center justify-between">
+                    <span class="text-xs text-slate-400">Retorno:</span>
+                    <span class="text-xs font-bold text-emerald-400 font-mono">+200%</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 2: Select Amount -->
+            <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-800/80 space-y-4">
+              <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-mono">2</span>
+                Selecione o Valor do Aporte
+              </h3>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <button id="ft-amount-20000" onclick="selectFtAmount(20000)" class="ft-amount-btn py-3.5 px-3 rounded-xl border font-mono text-xs font-bold transition-all cursor-pointer bg-emerald-500/10 border-emerald-500 text-emerald-400 shadow-lg">20.000 Kz</button>
+                <button id="ft-amount-40000" onclick="selectFtAmount(40000)" class="ft-amount-btn py-3.5 px-3 rounded-xl border font-mono text-xs font-bold transition-all cursor-pointer bg-slate-950/40 border-slate-850 text-slate-300 hover:border-slate-800 hover:bg-slate-950/60">40.000 Kz</button>
+                <button id="ft-amount-50000" onclick="selectFtAmount(50000)" class="ft-amount-btn py-3.5 px-3 rounded-xl border font-mono text-xs font-bold transition-all cursor-pointer bg-slate-950/40 border-slate-850 text-slate-300 hover:border-slate-800 hover:bg-slate-950/60">50.000 Kz</button>
+                <button id="ft-amount-100000" onclick="selectFtAmount(100000)" class="ft-amount-btn py-3.5 px-3 rounded-xl border font-mono text-xs font-bold transition-all cursor-pointer bg-slate-950/40 border-slate-850 text-slate-300 hover:border-slate-800 hover:bg-slate-950/60">100.000 Kz</button>
+                <button id="ft-amount-500000" onclick="selectFtAmount(500000)" class="ft-amount-btn py-3.5 px-3 rounded-xl border font-mono text-xs font-bold transition-all cursor-pointer bg-slate-950/40 border-slate-850 text-slate-300 hover:border-slate-800 hover:bg-slate-950/60">500.000 Kz</button>
+                <button id="ft-amount-800000" onclick="selectFtAmount(800000)" class="ft-amount-btn py-3.5 px-3 rounded-xl border font-mono text-xs font-bold transition-all cursor-pointer bg-slate-950/40 border-slate-850 text-slate-300 hover:border-slate-800 hover:bg-slate-950/60">800.000 Kz</button>
+                <button id="ft-amount-1000000" onclick="selectFtAmount(1000000)" class="ft-amount-btn py-3.5 px-3 rounded-xl border font-mono text-xs font-bold transition-all cursor-pointer bg-slate-950/40 border-slate-850 text-slate-300 hover:border-slate-800 hover:bg-slate-950/60">1.000.000 Kz</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Summary and Activation -->
+          <div class="bg-slate-900/40 p-6 rounded-2xl border border-slate-800/80 flex flex-col justify-between h-fit space-y-6">
+            <div>
+              <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
+                <i data-lucide="sparkles" class="h-4 w-4 text-emerald-400"></i>
+                Resumo do Investimento
+              </h3>
+
+              <div class="space-y-4">
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-850 space-y-3">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-400">Aporte Selecionado:</span>
+                    <span id="ft-summary-amount" class="font-bold text-white font-mono">20.000 Kz</span>
+                  </div>
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-400">Prazo de Resgate:</span>
+                    <span id="ft-summary-term" class="font-bold text-white font-mono">30 Dias</span>
+                  </div>
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-400">Bónus de Rentabilidade:</span>
+                    <span id="ft-summary-percent" class="font-bold text-emerald-400 font-mono">+50%</span>
+                  </div>
+                  <div class="flex justify-between text-xs border-t border-slate-800/50 pt-2.5 mt-1 font-semibold">
+                    <span class="text-slate-400">Lucro Extra Líquido:</span>
+                    <span id="ft-summary-profit" class="text-emerald-400 font-mono">+10.000 Kz</span>
+                  </div>
+                </div>
+
+                <div class="bg-emerald-500/5 p-4 rounded-xl border border-emerald-500/10 space-y-1">
+                  <span class="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Total Creditado no Vencimento</span>
+                  <div class="flex items-baseline gap-1.5">
+                    <span id="ft-summary-total" class="text-2xl font-black text-emerald-400 tracking-tight">30.000</span>
+                    <span class="text-xs font-bold text-emerald-400 font-mono">Kz</span>
+                  </div>
+                </div>
+
+                <p class="text-[10px] text-slate-500 leading-relaxed">
+                  Os fundos ficam sob custódia e garantia da MoneyAO durante o prazo contratado. Após <span id="ft-summary-term-desc" class="text-white">30</span> dias, o montante total de <strong id="ft-summary-total-desc">30.000 Kz</strong> será depositado automaticamente no saldo disponível da sua conta.
+                </p>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-800/50">
+              <button id="ft-btn-submit" onclick="purchaseFixedTermPlan()" class="w-full py-3.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 active:scale-95 transition-all shadow-lg shadow-emerald-500/10 cursor-pointer">
+                Ativar Investimento a Prazo
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -452,8 +595,24 @@
             <div>
               <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Montante do Saque (Kz)</label>
               <div class="relative">
-                <input type="number" id="withdraw-amount" placeholder="Mínimo de 5.000" min="5000" required class="w-full pl-3 pr-12 py-2.5 rounded-xl bg-slate-950/50 border border-slate-800 focus:border-emerald-500/50 text-white font-mono text-xs outline-none transition-all" />
+                <input type="number" id="withdraw-amount" placeholder="Mínimo de 3.000" min="3000" required oninput="calculateWithdrawal()" class="w-full pl-3 pr-12 py-2.5 rounded-xl bg-slate-950/50 border border-slate-800 focus:border-emerald-500/50 text-white font-mono text-xs outline-none transition-all" />
                 <span class="absolute right-3 top-2.5 text-xs text-slate-500 font-bold">Kz</span>
+              </div>
+            </div>
+
+            <!-- Calculadora de Levantamento -->
+            <div id="withdraw-calc-box" class="bg-slate-950/60 p-4 rounded-xl border border-slate-900 space-y-2 text-xs">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Quantidade Solicitada:</span>
+                <span id="calc-requested-amount" class="font-semibold text-white font-mono">0 Kz</span>
+              </div>
+              <div class="flex justify-between text-rose-400">
+                <span class="text-slate-400">Taxa de Retirada (15%):</span>
+                <span id="calc-fee-amount" class="font-semibold font-mono">-0 Kz</span>
+              </div>
+              <div class="flex justify-between border-t border-slate-800 pt-2 font-bold text-emerald-400">
+                <span class="text-slate-400">Valor Líquido a Receber:</span>
+                <span id="calc-net-amount" class="font-mono">0 Kz</span>
               </div>
             </div>
 
@@ -467,9 +626,10 @@
             <i data-lucide="info" class="h-4 w-4 text-rose-400"></i> Condições de Levantamento
           </h3>
           <ul class="space-y-3 text-xs text-slate-400 list-disc pl-4 leading-normal">
-            <li>O limite mínimo para saque é de <strong class="text-white">5.000 Kz</strong>.</li>
-            <li>O dinheiro é depositado na sua conta bancária no prazo máximo de <strong class="text-white">1 a 12 horas</strong> após aprovação.</li>
+            <li>O limite mínimo para saque é de <strong class="text-white">3.000 Kz</strong>.</li>
+            <li>O dinheiro é depositado na sua conta bancária no prazo de <strong class="text-white">24 a 48 horas</strong> após aprovação.</li>
             <li>Certifique-se de que os dados e IBAN fornecidos estão perfeitamente corretos.</li>
+            <li>Taxa de retirada de <strong class="text-rose-400">15%</strong> para todos os tipos de saques.</li>
           </ul>
         </div>
       </div>

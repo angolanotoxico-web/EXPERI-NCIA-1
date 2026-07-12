@@ -4,12 +4,13 @@ import {
   Wallet, TrendingUp, Users, ArrowUpRight, ArrowDownLeft, 
   Activity, Sparkles, AlertCircle, PlusCircle, Calendar, ChevronRight
 } from 'lucide-react';
-import { User, ActivePlan, Transaction } from '../types';
+import { User, ActivePlan, Transaction, FixedTermInvestment } from '../types';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
 interface DashboardProps {
   currentUser: User;
   activePlans: ActivePlan[];
+  fixedTermInvestments?: FixedTermInvestment[];
   transactions: Transaction[];
   setActiveTab: (tab: string) => void;
   onFastForward: () => void;
@@ -18,6 +19,7 @@ interface DashboardProps {
 export default function Dashboard({
   currentUser,
   activePlans,
+  fixedTermInvestments = [],
   transactions,
   setActiveTab,
   onFastForward
@@ -357,6 +359,74 @@ export default function Dashboard({
                   <div className="mt-5 space-y-1.5">
                     <div className="flex justify-between text-[10px] font-semibold">
                       <span className="text-slate-500">Progresso de Yield (270%)</span>
+                      <span className="text-emerald-400 font-mono">{progress.toFixed(0)}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                      <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${progress}%` }} />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Fixed-Term Investments Section */}
+      <div className="bg-slate-900/40 p-6 rounded-2xl border border-slate-800/80">
+        <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          Meus Fundos a Prazo ({fixedTermInvestments.filter(i => i.status === 'active').length})
+        </h3>
+        
+        {fixedTermInvestments.filter(i => i.status === 'active').length === 0 ? (
+          <div className="text-center py-10 bg-slate-950/20 border border-slate-800/50 rounded-xl">
+            <Calendar className="h-10 w-10 mx-auto text-slate-600 mb-2" />
+            <p className="text-xs text-slate-400 font-semibold">Não possui nenhum investimento a prazo ativo no momento.</p>
+            <p className="text-[10px] text-slate-500 mt-1">Bloqueie fundos a prazo (30, 60 ou 90 dias) para receber um retorno automático de até 200%.</p>
+            <button
+              onClick={() => setActiveTab('plans')}
+              className="mt-4 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-xs cursor-pointer active:scale-95 transition-all"
+            >
+              Ver Fundos a Prazo
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {fixedTermInvestments.filter(i => i.status === 'active').map((inv) => {
+              const progress = Math.min(100, ((inv.durationDays - inv.daysRemaining) / inv.durationDays) * 100);
+              return (
+                <div key={inv.id} className="bg-slate-950/80 p-5 rounded-xl border border-slate-850 relative overflow-hidden flex flex-col justify-between">
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none" />
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[11px] font-bold text-white font-mono bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/10">
+                        Prazo: {inv.durationDays} Dias
+                      </span>
+                      <span className="text-[10px] text-emerald-400 font-mono font-bold bg-emerald-500/10 border border-emerald-500/10 px-2 py-0.5 rounded">
+                        +{inv.returnPercent}% Lucro
+                      </span>
+                    </div>
+
+                    <div className="space-y-2 mt-4 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Valor Investido:</span>
+                        <span className="font-bold text-white font-mono">{inv.amount.toLocaleString('pt-PT')} Kz</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Retorno Extra:</span>
+                        <span className="font-bold text-emerald-400 font-mono">+{(inv.amount * inv.returnPercent / 100).toLocaleString('pt-PT')} Kz</span>
+                      </div>
+                      <div className="flex justify-between border-t border-slate-800/50 pt-2 mt-2">
+                        <span className="text-slate-400">A Receber no Final:</span>
+                        <span className="font-bold text-emerald-400 font-mono">{inv.totalReturn.toLocaleString('pt-PT')} Kz</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 space-y-1.5">
+                    <div className="flex justify-between text-[10px] font-semibold">
+                      <span className="text-slate-500">Faltam {inv.daysRemaining} dias</span>
                       <span className="text-emerald-400 font-mono">{progress.toFixed(0)}%</span>
                     </div>
                     <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">

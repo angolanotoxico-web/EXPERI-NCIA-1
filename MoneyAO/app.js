@@ -16,7 +16,7 @@ const PLANS_REGISTRY = [
 
 // Dados dos Bancos (Sem Unitel Money ou PayPay, apenas bancos legítimos em Angola)
 const BANK_DETAILS = {
-  'BAI': { titular: "ANTÓNIO ARMANDO FERNANDO FRANCISCO", iban: "AO06004000003318817710129" },
+  'BAI': { titular: "MARIA DOMINGAS", iban: "AO06004000003318817710129" },
   'Standard Bank': { titular: "LUIS CALEMBELA", iban: "AO06006001460100381484013" },
   'BFA': { titular: "LUIS CALEMBELA", iban: "AO06000600003345197230118" },
   'BIC': { titular: "LUIS CALEMBELA", iban: "AO06000500002625994110119" }
@@ -322,6 +322,77 @@ function renderDashboard() {
     }
   }
 
+  // Renderizar a lista de Fundo a Prazo Fixo Ativos
+  const activeFixedContainer = document.getElementById("dash-active-fixed-container");
+  if (activeFixedContainer) {
+    const allFixed = window.database.getFixedTermInvestments ? window.database.getFixedTermInvestments() : [];
+    const myFixed = allFixed.filter(p => p.phone === currentUser.phone);
+    if (myFixed.length === 0) {
+      activeFixedContainer.innerHTML = `
+        <div class="text-center py-10 bg-slate-950/20 border border-slate-900 rounded-xl">
+          <i data-lucide="calendar" class="h-10 w-10 mx-auto text-slate-600 mb-2"></i>
+          <p class="text-xs text-slate-400 font-semibold">Não possui nenhum investimento a prazo fixo ativo.</p>
+          <p class="text-[10px] text-slate-500 mt-1">Rentabilize os seus fundos com juros robustos de até 200% em prazos de 30 a 90 dias.</p>
+          <button onclick="changeTab('plans'); switchPlanType('fixed_term');" class="mt-4 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-xs cursor-pointer active:scale-95 transition-all">
+            Ver Investimentos a Prazo
+          </button>
+        </div>
+      `;
+    } else {
+      activeFixedContainer.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${myFixed.map(inv => {
+            const progress = ((inv.termDays - inv.daysRemaining) / inv.termDays) * 100;
+            const statusBadge = inv.status === 'completed' 
+              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
+              : 'bg-amber-500/10 border-amber-500/20 text-amber-400';
+            
+            return `
+              <div class="bg-slate-950/80 p-5 rounded-xl border border-slate-900 relative overflow-hidden flex flex-col justify-between">
+                <div class="absolute top-0 right-0 w-20 h-20 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none"></div>
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold text-white font-mono bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/10">
+                      Fundo ${inv.termDays} Dias
+                    </span>
+                    <span class="text-[9px] font-bold border px-1.5 py-0.5 rounded ${statusBadge}">
+                      ${inv.status === 'completed' ? 'RESGATADO' : `${inv.daysRemaining} DIAS RESTANTES`}
+                    </span>
+                  </div>
+
+                  <div class="space-y-2 mt-4 text-xs">
+                    <div class="flex justify-between">
+                      <span class="text-slate-400">Aporte Inicial:</span>
+                      <span class="font-bold text-white font-mono">${inv.amount.toLocaleString('pt-PT')} Kz</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-slate-400">Lucro (+${Math.round(inv.percent * 100)}%):</span>
+                      <span class="font-bold text-emerald-400 font-mono">+${inv.profit.toLocaleString('pt-PT')} Kz</span>
+                    </div>
+                    <div class="flex justify-between border-t border-slate-800/50 pt-2 mt-2 font-bold">
+                      <span class="text-slate-400">Total no Vencimento:</span>
+                      <span class="text-emerald-400 font-mono">${inv.total.toLocaleString('pt-PT')} Kz</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-5 space-y-1.5">
+                  <div class="flex justify-between text-[10px] font-semibold">
+                    <span class="text-slate-500">Tempo Decorrido</span>
+                    <span class="text-emerald-400 font-mono">${progress.toFixed(0)}%</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full" style="width: ${progress}%"></div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+  }
+
   // Ganhos Rede
   const allComms = window.database.getCommissions();
   const myComms = allComms.filter(c => c.phone === currentUser.phone);
@@ -515,6 +586,190 @@ function purchasePlan(planId) {
   }
 }
 
+// FIXED TERM PLANS CONFIG & FUNCTIONS
+let ftSelectedTerm = 30;
+let ftSelectedAmount = 20000;
+
+function switchPlanType(type) {
+  const dailyTab = document.getElementById("btn-tab-daily");
+  const fixedTab = document.getElementById("btn-tab-fixed");
+  const dailyWrapper = document.getElementById("daily-plans-wrapper");
+  const fixedWrapper = document.getElementById("fixed-term-wrapper");
+
+  if (!dailyTab || !fixedTab) return;
+
+  if (type === 'daily') {
+    dailyTab.className = "flex-1 py-2 px-3 text-xs font-bold rounded-lg transition-all cursor-pointer bg-emerald-500 text-slate-950 shadow-md";
+    fixedTab.className = "flex-1 py-2 px-3 text-xs font-bold rounded-lg transition-all cursor-pointer text-slate-400 hover:text-white hover:bg-slate-800/50";
+    dailyWrapper.classList.remove("hidden");
+    fixedWrapper.classList.add("hidden");
+  } else {
+    fixedTab.className = "flex-1 py-2 px-3 text-xs font-bold rounded-lg transition-all cursor-pointer bg-emerald-500 text-slate-950 shadow-md";
+    dailyTab.className = "flex-1 py-2 px-3 text-xs font-bold rounded-lg transition-all cursor-pointer text-slate-400 hover:text-white hover:bg-slate-800/50";
+    dailyWrapper.classList.add("hidden");
+    fixedWrapper.classList.remove("hidden");
+    updateFtSummary();
+  }
+}
+
+function selectFtTerm(days) {
+  ftSelectedTerm = days;
+  
+  // Update UI classes
+  const terms = [30, 60, 90];
+  terms.forEach(t => {
+    const btn = document.getElementById(`ft-term-${t}`);
+    if (btn) {
+      if (t === days) {
+        btn.className = "p-4 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between bg-emerald-500/10 border-emerald-500";
+      } else {
+        btn.className = "p-4 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between bg-slate-950/40 border-slate-850 hover:border-slate-800 hover:bg-slate-950/60";
+      }
+    }
+  });
+  
+  updateFtSummary();
+}
+
+function selectFtAmount(amount) {
+  ftSelectedAmount = amount;
+  
+  // Update UI classes
+  const amounts = [20000, 40000, 50000, 100000, 500000, 800000, 1000000];
+  amounts.forEach(a => {
+    const btn = document.getElementById(`ft-amount-${a}`);
+    if (btn) {
+      if (a === amount) {
+        btn.className = "ft-amount-btn py-3.5 px-3 rounded-xl border font-mono text-xs font-bold transition-all cursor-pointer bg-emerald-500/10 border-emerald-500 text-emerald-400 shadow-lg";
+      } else {
+        btn.className = "ft-amount-btn py-3.5 px-3 rounded-xl border font-mono text-xs font-bold transition-all cursor-pointer bg-slate-950/40 border-slate-850 text-slate-300 hover:border-slate-800 hover:bg-slate-950/60";
+      }
+    }
+  });
+  
+  updateFtSummary();
+}
+
+function updateFtSummary() {
+  const percentMap = { 30: 0.50, 60: 1.50, 90: 2.00 };
+  const percent = percentMap[ftSelectedTerm];
+  const profit = Math.round(ftSelectedAmount * percent);
+  const total = ftSelectedAmount + profit;
+
+  const summaryAmount = document.getElementById("ft-summary-amount");
+  const summaryTerm = document.getElementById("ft-summary-term");
+  const summaryPercent = document.getElementById("ft-summary-percent");
+  const summaryProfit = document.getElementById("ft-summary-profit");
+  const summaryTotal = document.getElementById("ft-summary-total");
+  const summaryTermDesc = document.getElementById("ft-summary-term-desc");
+  const summaryTotalDesc = document.getElementById("ft-summary-total-desc");
+
+  if (summaryAmount) summaryAmount.textContent = `${ftSelectedAmount.toLocaleString()} Kz`;
+  if (summaryTerm) summaryTerm.textContent = `${ftSelectedTerm} Dias`;
+  if (summaryPercent) summaryPercent.textContent = `+${Math.round(percent * 100)}%`;
+  if (summaryProfit) summaryProfit.textContent = `+${profit.toLocaleString()} Kz`;
+  if (summaryTotal) summaryTotal.textContent = total.toLocaleString();
+  if (summaryTermDesc) summaryTermDesc.textContent = ftSelectedTerm;
+  if (summaryTotalDesc) summaryTotalDesc.textContent = `${total.toLocaleString()} Kz`;
+
+  // Disable/enable buy button based on balance
+  const btn = document.getElementById("ft-btn-submit");
+  if (btn) {
+    if (currentUser.balance < ftSelectedAmount) {
+      btn.disabled = true;
+      btn.textContent = `Saldo Insuficiente`;
+      btn.className = "w-full py-3.5 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 text-slate-500 cursor-not-allowed";
+    } else {
+      btn.disabled = false;
+      btn.textContent = `Ativar Investimento a Prazo`;
+      btn.className = "w-full py-3.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 active:scale-95 transition-all shadow-lg shadow-emerald-500/10 cursor-pointer";
+    }
+  }
+}
+
+function purchaseFixedTermPlan() {
+  if (currentUser.balance < ftSelectedAmount) {
+    alert("Saldo insuficiente para efetuar este investimento a prazo.");
+    return;
+  }
+
+  const percentMap = { 30: 0.50, 60: 1.50, 90: 2.00 };
+  const percent = percentMap[ftSelectedTerm];
+  const profit = Math.round(ftSelectedAmount * percent);
+  const total = ftSelectedAmount + profit;
+
+  if (confirm(`Pretende iniciar um investimento de fundos a prazo de ${ftSelectedAmount.toLocaleString()} Kz por ${ftSelectedTerm} dias? Retorno estimado de +${Math.round(percent * 100)}% (${profit.toLocaleString()} Kz de lucro extra) no término.`)) {
+    // Deduzir do saldo
+    const users = window.database.getUsers();
+    const myIdx = users.findIndex(u => u.phone === currentUser.phone);
+    users[myIdx].balance -= ftSelectedAmount;
+    window.database.saveUsers(users);
+
+    // Salvar o plano a prazo fixo no banco de dados
+    const allFixed = window.database.getFixedTermInvestments ? window.database.getFixedTermInvestments() : [];
+    const newFt = {
+      id: "FT-" + Math.floor(100000 + Math.random() * 900000),
+      phone: currentUser.phone,
+      amount: ftSelectedAmount,
+      termDays: ftSelectedTerm,
+      percent: percent,
+      profit: profit,
+      total: total,
+      daysRemaining: ftSelectedTerm,
+      status: "active",
+      createdAt: new Date().toISOString()
+    };
+    allFixed.push(newFt);
+    
+    if (window.database.saveFixedTermInvestments) {
+      window.database.saveFixedTermInvestments(allFixed);
+    } else {
+      localStorage.setItem("moneyao_fixed_term_investments", JSON.stringify(allFixed));
+    }
+
+    // Registar Transação
+    const allTxs = window.database.getTransactions();
+    allTxs.unshift({
+      id: "TX-" + Math.floor(100000 + Math.random() * 900000),
+      phone: currentUser.phone,
+      type: "fixed_term_purchase",
+      amount: -ftSelectedAmount,
+      status: "completed",
+      details: `Ativação Fundo a Prazo ${ftSelectedTerm} Dias (+${Math.round(percent * 100)}%)`,
+      createdAt: new Date().toISOString()
+    });
+    window.database.saveTransactions(allTxs);
+
+    // Mostrar feedback
+    const alertBox = document.getElementById("plans-purchase-alert");
+    if (alertBox) {
+      alertBox.className = "p-4 rounded-xl text-sm font-medium border bg-emerald-500/10 border-emerald-500/20 text-emerald-400 mb-4";
+      alertBox.textContent = `Investimento de fundos a prazo de ${ftSelectedAmount.toLocaleString()} Kz ativado com sucesso por ${ftSelectedTerm} dias!`;
+      alertBox.classList.remove("hidden");
+      
+      setTimeout(() => {
+        alertBox.classList.add("hidden");
+      }, 4000);
+    }
+
+    // Sincronizar dados e atualizar
+    syncHeaderAndSession();
+    updateFtSummary();
+    
+    // Lucide icons
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+  }
+}
+
+// Expose functions globally
+window.switchPlanType = switchPlanType;
+window.selectFtTerm = selectFtTerm;
+window.selectFtAmount = selectFtAmount;
+window.purchaseFixedTermPlan = purchaseFixedTermPlan;
+window.calculateWithdrawal = calculateWithdrawal;
+
 // 3. DEPOSITS PAGE
 function renderDeposits() {
   updateBankDetails();
@@ -643,6 +898,19 @@ function handleDepositSubmit(event) {
 // 4. WITHDRAWALS PAGE
 function renderWithdrawals() {
   document.getElementById("withdraw-amount").placeholder = `Saldo disponível: ${currentUser.balance.toLocaleString()} Kz`;
+  calculateWithdrawal();
+}
+
+function calculateWithdrawal() {
+  const input = document.getElementById("withdraw-amount");
+  if (!input) return;
+  const amount = Number(input.value) || 0;
+  const fee = Math.round(amount * 0.15);
+  const net = Math.max(0, amount - fee);
+
+  document.getElementById("calc-requested-amount").textContent = `${amount.toLocaleString()} Kz`;
+  document.getElementById("calc-fee-amount").textContent = `-${fee.toLocaleString()} Kz`;
+  document.getElementById("calc-net-amount").textContent = `${net.toLocaleString()} Kz`;
 }
 
 function handleWithdrawalSubmit(event) {
@@ -655,8 +923,8 @@ function handleWithdrawalSubmit(event) {
   const iban = document.getElementById("withdraw-iban").value;
   const amount = Number(document.getElementById("withdraw-amount").value);
   
-  if (amount < 5000) {
-    alert("O montante mínimo de levantamento é de 5.000 Kz.");
+  if (amount < 3000) {
+    alert("O montante mínimo de levantamento é de 3.000 Kz.");
     return;
   }
   
@@ -670,7 +938,10 @@ function handleWithdrawalSubmit(event) {
     return;
   }
   
-  if (confirm(`Deseja solicitar o levantamento de ${amount.toLocaleString()} Kz para a conta de ${holder} (Banco ${bank})?`)) {
+  const fee = Math.round(amount * 0.15);
+  const netAmount = amount - fee;
+  
+  if (confirm(`Deseja solicitar o levantamento de ${amount.toLocaleString()} Kz?\n- Taxa de Saque (15%): ${fee.toLocaleString()} Kz\n- Valor Líquido a Receber: ${netAmount.toLocaleString()} Kz\n- Conta de: ${holder} (Banco ${bank})`)) {
     // Reduzir saldo do utilizador imediatamente
     const users = window.database.getUsers();
     const myIdx = users.findIndex(u => u.phone === currentUser.phone);
@@ -684,6 +955,8 @@ function handleWithdrawalSubmit(event) {
       phone: currentUser.phone,
       userName: currentUser.name,
       amount: amount,
+      fee: fee,
+      netAmount: netAmount,
       bankName: bank,
       accountHolder: holder,
       iban: iban.toUpperCase().trim(),
@@ -700,14 +973,14 @@ function handleWithdrawalSubmit(event) {
       type: "withdrawal",
       amount: -amount,
       status: "pending",
-      details: `Levantamento Pendente (${bank})`,
+      details: `Levantamento Pendente (${bank}) - Recebe ${netAmount.toLocaleString()} Kz`,
       createdAt: new Date().toISOString()
     });
     window.database.saveTransactions(allTxs);
     
     // Feedback
     alertBox.className = "p-3 rounded-xl text-xs font-medium border bg-emerald-500/10 border-emerald-500/20 text-emerald-400 mb-4";
-    alertBox.textContent = "Pedido de levantamento registado! Aguarde o processamento bancário padrão.";
+    alertBox.textContent = "Pedido de levantamento registado! Aguarde o processamento bancário de 24 a 48 horas.";
     alertBox.classList.remove("hidden");
     
     // Limpar form e atualizar
@@ -1267,19 +1540,22 @@ function handleCreateGiftCode(event) {
 
 function triggerYieldDistribution() {
   const activePlans = window.database.getActivePlans();
-  const activeCount = activePlans.filter(p => p.status === 'active').length;
+  const dailyActiveCount = activePlans.filter(p => p.status === 'active').length;
   
-  if (activeCount === 0) {
-    alert("Forçou +24 horas! (Nenhum plano de investimento ativo no momento para creditar rendimentos). Adquira um plano primeiro!");
+  const allFixed = window.database.getFixedTermInvestments ? window.database.getFixedTermInvestments() : [];
+  const fixedActiveCount = allFixed.filter(p => p.status === 'active').length;
+  
+  if (dailyActiveCount === 0 && fixedActiveCount === 0) {
+    alert("Forçou +24 horas! (Nenhum plano de rendimento diário ou fundo a prazo ativo no momento para creditar rendimentos). Adquira um plano primeiro!");
     return;
   }
   
-  if (confirm(`ATENÇÃO ADMINISTRADOR:\nPretende simular o avanço de 24 horas no tempo de investimento e creditar os lucros diários a todos os planos de investimento ativos do sistema?`)) {
+  if (confirm(`ATENÇÃO ADMINISTRADOR:\nPretende simular o avanço de 24 horas no tempo de investimento, creditando lucros diários e avançando os prazos de fundos a prazo fixo ativos?`)) {
     const users = window.database.getUsers();
     const commissions = window.database.getCommissions();
     const transactions = window.database.getTransactions();
     
-    // Incrementar dias e creditar lucros
+    // 1. Rendimentos Diários
     activePlans.forEach(plan => {
       if (plan.status !== "active") return;
       
@@ -1337,6 +1613,36 @@ function triggerYieldDistribution() {
         }
       }
     });
+
+    // 2. Fundos a Prazo Fixo
+    let ftResgatesCount = 0;
+    allFixed.forEach(inv => {
+      if (inv.status !== "active") return;
+      
+      inv.daysRemaining -= 1;
+      if (inv.daysRemaining <= 0) {
+        inv.daysRemaining = 0;
+        inv.status = "completed";
+        ftResgatesCount++;
+        
+        // Creditar o valor total do resgate (aporte + lucro) ao investidor
+        const userIdx = users.findIndex(u => u.phone === inv.phone);
+        if (userIdx !== -1) {
+          users[userIdx].balance += inv.total;
+          
+          // Registar transação de resgate
+          transactions.unshift({
+            id: `TX-FT-CLAIM-${Date.now()}-${Math.random()}`,
+            phone: inv.phone,
+            type: 'daily_yield',
+            amount: inv.total,
+            status: 'completed',
+            details: `Resgate Automático de Fundo a Prazo (${inv.termDays} dias) - Reclamação Bem-Sucedida`,
+            createdAt: new Date().toISOString()
+          });
+        }
+      }
+    });
     
     // Gravar dados
     window.database.saveActivePlans(activePlans);
@@ -1344,7 +1650,17 @@ function triggerYieldDistribution() {
     window.database.saveCommissions(commissions);
     window.database.saveTransactions(transactions);
     
-    alert(`Rendimentos diários creditados com sucesso! Avançou +24 horas no tempo de investimento. Todos os planos ativos renderam lucros diários que foram depositados com sucesso!`);
+    if (window.database.saveFixedTermInvestments) {
+      window.database.saveFixedTermInvestments(allFixed);
+    } else {
+      localStorage.setItem("moneyao_fixed_term_investments", JSON.stringify(allFixed));
+    }
+    
+    let successMsg = `Rendimentos diários creditados com sucesso! Avançou +24 horas no tempo de investimento.`;
+    if (ftResgatesCount > 0) {
+      successMsg += ` ${ftResgatesCount} investimento(s) a prazo fixo foram concluídos e creditados automaticamente nas contas dos usuários!`;
+    }
+    alert(successMsg);
     
     // Atualizar vista atual
     syncHeaderAndSession();

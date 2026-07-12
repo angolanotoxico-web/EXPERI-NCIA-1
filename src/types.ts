@@ -93,3 +93,15 @@ export interface FAQ {
   question: string;
   answer: string;
 }
+
+export interface FixedTermInvestment {
+  id: string;
+  phone: string;
+  amount: number;
+  durationDays: number;
+  returnPercent: number;
+  totalReturn: number;
+  daysRemaining: number;
+  status: 'active' | 'completed';
+  createdAt: string;
+}

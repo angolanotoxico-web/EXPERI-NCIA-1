@@ -123,7 +123,7 @@ export default function Withdrawals({
                   type="number"
                   required
                   min="3000"
-                  placeholder="Mínimo 3000 Kz"
+                  placeholder="Mínimo 3.000 Kz"
                   value={amount}
                   onChange={e => setAmount(e.target.value)}
                   className="block w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-colors text-sm font-mono"
@@ -146,7 +146,7 @@ export default function Withdrawals({
               </div>
 
               {/* IBAN / Phone */}
-              <div>
+              <div className="sm:col-span-2">
                 <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
                   IBAN do Destinatário (ou Telefone se Carteira)
                 </label>
@@ -161,6 +161,30 @@ export default function Withdrawals({
               </div>
 
             </div>
+
+            {/* Interactive Calculator */}
+            {Number(amount) > 0 && (
+              <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800/60 space-y-2.5 font-sans">
+                <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Calculadora de Levantamento (Taxa de 15%)
+                </h4>
+                <div className="grid grid-cols-3 gap-2 text-center text-xs mt-2 pt-1 border-t border-slate-900/50">
+                  <div className="p-2.5 bg-slate-900/40 rounded-lg border border-slate-800/40">
+                    <p className="text-[9px] text-slate-500 uppercase font-semibold">Valor Bruto</p>
+                    <p className="font-mono font-bold text-white mt-1">{(Number(amount)).toLocaleString('pt-PT')} Kz</p>
+                  </div>
+                  <div className="p-2.5 bg-slate-900/40 rounded-lg border border-slate-800/40">
+                    <p className="text-[9px] text-rose-400 uppercase font-semibold">Desconto (15%)</p>
+                    <p className="font-mono font-bold text-rose-400 mt-1">{(Number(amount) * 0.15).toLocaleString('pt-PT')} Kz</p>
+                  </div>
+                  <div className="p-2.5 bg-emerald-500/10 rounded-lg border border-emerald-500/10">
+                    <p className="text-[9px] text-emerald-400 uppercase font-semibold">Vai Receber</p>
+                    <p className="font-mono font-bold text-emerald-400 mt-1">{(Number(amount) * 0.85).toLocaleString('pt-PT')} Kz</p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <button
               type="submit"
@@ -196,9 +220,13 @@ export default function Withdrawals({
                 <span className="text-slate-400">Levantamento Mínimo:</span>
                 <span className="font-semibold text-white font-mono">3.000 Kz</span>
               </div>
+              <div className="flex justify-between py-1 border-b border-slate-800/40">
+                <span className="text-slate-400">Prazo de Processamento:</span>
+                <span className="font-bold text-white">1 a 12 horas</span>
+              </div>
               <div className="flex justify-between py-1">
                 <span className="text-slate-400">Taxa de Saque:</span>
-                <span className="font-bold text-emerald-400">0% (Sem taxas ocultas)</span>
+                <span className="font-bold text-rose-400">15% (Para todos os saques)</span>
               </div>
             </div>
           </div>
@@ -207,10 +235,14 @@ export default function Withdrawals({
           <div className="bg-slate-900/40 p-5 rounded-2xl border border-slate-800/80 flex gap-3">
             <AlertCircle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <p className="text-xs font-bold text-white">Informação Importante</p>
-              <p className="text-[10px] text-slate-400 leading-relaxed">
-                De acordo com os regulamentos de segurança, os levantamentos são processados em até <strong className="text-white">24 horas úteis</strong>. Para segurança extra e combate ao branqueamento de capitais, a conta bancária beneficiária deve ser em nome do utilizador titular cadastrado.
-              </p>
+              <p className="text-xs font-bold text-white">Condições de Levantamento</p>
+              <ul className="text-[10px] text-slate-400 leading-relaxed list-disc pl-4 space-y-1">
+                <li>O limite mínimo para saque é de <strong className="text-white">3.000 Kz</strong>.</li>
+                <li>O prazo de processamento bancário padrão é de <strong className="text-white">1 a 12 horas</strong>.</li>
+                <li>O dinheiro é depositado na sua conta bancária no prazo máximo de <strong className="text-white">24 a 48 horas</strong> após aprovação pelo administrador.</li>
+                <li>Certifique-se de que os dados e IBAN fornecidos estão <strong className="text-white">perfeitamente corretos</strong>.</li>
+                <li>Taxa de retirada de <strong className="text-white">15%</strong> para todos os tipos de saques.</li>
+              </ul>
             </div>
           </div>
 

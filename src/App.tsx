@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  User, ActivePlan, Deposit, Withdrawal, GiftCode, Transaction, NetworkCommission 
+  User, ActivePlan, Deposit, Withdrawal, GiftCode, Transaction, NetworkCommission, FixedTermInvestment 
 } from './types';
 import Auth from './components/Auth';
 import Navbar from './components/Navbar';
@@ -202,6 +202,7 @@ export default function App() {
   // Load state from localStorage
   const [users, setUsers] = useState<User[]>(() => JSON.parse(localStorage.getItem('moneyao_users') || '[]'));
   const [activePlans, setActivePlans] = useState<ActivePlan[]>(() => JSON.parse(localStorage.getItem('moneyao_activePlans') || '[]'));
+  const [fixedTermInvestments, setFixedTermInvestments] = useState<FixedTermInvestment[]>(() => JSON.parse(localStorage.getItem('moneyao_fixedTermInvestments') || '[]'));
   const [deposits, setDeposits] = useState<Deposit[]>(() => JSON.parse(localStorage.getItem('moneyao_deposits') || '[]'));
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>(() => JSON.parse(localStorage.getItem('moneyao_withdrawals') || '[]'));
   const [giftCodes, setGiftCodes] = useState<GiftCode[]>(() => JSON.parse(localStorage.getItem('moneyao_giftcodes') || '[]'));
@@ -393,6 +394,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('moneyao_activePlans', JSON.stringify(activePlans));
   }, [activePlans]);
+
+  useEffect(() => {
+    localStorage.setItem('moneyao_fixedTermInvestments', JSON.stringify(fixedTermInvestments));
+  }, [fixedTermInvestments]);
 
   useEffect(() => {
     localStorage.setItem('moneyao_deposits', JSON.stringify(deposits));
@@ -607,6 +612,53 @@ export default function App() {
       amount: plan.aporte,
       status: 'completed',
       details: `Compra de Plano ${plan.name}`,
+      createdAt: new Date().toISOString()
+    };
+    setTransactions(prev => [tx, ...prev]);
+  };
+
+  // Handle Purchase Fixed Term Fund
+  const handlePurchaseFixedTerm = (amount: number, durationDays: number, returnPercent: number) => {
+    if (!currentUser) return;
+
+    // Deduct balance
+    const updatedUsers = users.map(u => {
+      if (u.phone === currentUser.phone) {
+        const newBal = u.balance - amount;
+        setCurrentUser(prev => prev ? { ...prev, balance: newBal } : null);
+        localStorage.setItem('moneyao_logged_in_user', JSON.stringify({ ...u, balance: newBal }));
+        return { ...u, balance: newBal };
+      }
+      return u;
+    });
+    setUsers(updatedUsers);
+
+    // Calculate total return
+    const profit = amount * (returnPercent / 100);
+    const totalReturn = amount + profit;
+
+    const newInvestment: FixedTermInvestment = {
+      id: `FT-${Date.now()}`,
+      phone: currentUser.phone,
+      amount,
+      durationDays,
+      returnPercent,
+      totalReturn,
+      daysRemaining: durationDays,
+      status: 'active',
+      createdAt: new Date().toISOString()
+    };
+
+    setFixedTermInvestments(prev => [newInvestment, ...prev]);
+
+    // Log transaction
+    const tx: Transaction = {
+      id: `TX-FT-PURCH-${Date.now()}`,
+      phone: currentUser.phone,
+      type: 'plan_purchase',
+      amount,
+      status: 'completed',
+      details: `Fundo a Prazo ${durationDays} Dias (${returnPercent}% de Bónus)`,
       createdAt: new Date().toISOString()
     };
     setTransactions(prev => [tx, ...prev]);
@@ -966,8 +1018,8 @@ export default function App() {
 
   // --- ACTION: Fast forward 24 Hours (Daily Yield Distribution) ---
   const handleFastForward24h = () => {
-    if (activePlans.filter(p => p.status === 'active').length === 0) {
-      alert("Avançou +24 horas! (Nenhum plano de investimento ativo no momento para render juros). Adquira um plano primeiro!");
+    if (activePlans.filter(p => p.status === 'active').length === 0 && fixedTermInvestments.filter(i => i.status === 'active').length === 0) {
+      alert("Avançou +24 horas! (Nenhum plano ou fundo a prazo ativo no momento para processamento). Ative um investimento primeiro!");
       return;
     }
 
@@ -1061,6 +1113,51 @@ export default function App() {
       return plan;
     }));
 
+    // Fast forward each active fixed-term investment
+    setFixedTermInvestments(prev => prev.map(inv => {
+      if (inv.status === 'active') {
+        const nextDaysRemaining = inv.daysRemaining - 1;
+        if (nextDaysRemaining <= 0) {
+          // Finished! Credit user balance with the totalReturn
+          setUsers(prevUsers => prevUsers.map(u => {
+            if (u.phone === inv.phone) {
+              const newBal = u.balance + inv.totalReturn;
+              
+              if (currentUser && currentUser.phone === inv.phone) {
+                setCurrentUser(prevLogged => prevLogged ? { ...prevLogged, balance: newBal } : null);
+                localStorage.setItem('moneyao_logged_in_user', JSON.stringify({ ...u, balance: newBal }));
+              }
+              return { ...u, balance: newBal };
+            }
+            return u;
+          }));
+
+          // Create transaction for completed payout
+          newTxs.push({
+            id: `TX-FT-PAYOUT-${inv.id}-${Date.now()}`,
+            phone: inv.phone,
+            type: 'daily_yield',
+            amount: inv.totalReturn,
+            status: 'completed',
+            details: `Fundo a Prazo ${inv.durationDays} dias Concluído (Creditado ${inv.totalReturn.toLocaleString('pt-PT')} Kz)`,
+            createdAt: new Date().toISOString()
+          });
+
+          return {
+            ...inv,
+            daysRemaining: 0,
+            status: 'completed'
+          };
+        } else {
+          return {
+            ...inv,
+            daysRemaining: nextDaysRemaining
+          };
+        }
+      }
+      return inv;
+    }));
+
     if (newTxs.length > 0) {
       setTransactions(prev => [...newTxs, ...prev]);
     }
@@ -1068,7 +1165,7 @@ export default function App() {
       setCommissions(prev => [...newComms, ...prev]);
     }
 
-    alert(`Rendimentos diários creditados com sucesso! Avançou +24 horas no tempo de investimento. Todos os planos ativos renderam lucros diários que foram depositados com sucesso!`);
+    alert(`Avançou +24 horas! Os rendimentos e fundos a prazo ativos foram processados com sucesso. Qualquer plano ou fundo concluído foi creditado na sua carteira.`);
   };
 
   // If user not authenticated, render Login/Sign up
@@ -1143,6 +1240,7 @@ export default function App() {
                 <Dashboard 
                   currentUser={currentUser}
                   activePlans={activePlans.filter(p => p.phone === currentUser.phone)}
+                  fixedTermInvestments={fixedTermInvestments.filter(i => i.phone === currentUser.phone)}
                   transactions={transactions}
                   setActiveTab={setActiveTab}
                   onFastForward={handleFastForward24h}
@@ -1153,7 +1251,9 @@ export default function App() {
                 <Plans 
                   currentUser={currentUser}
                   activePlans={activePlans.filter(p => p.phone === currentUser.phone)}
+                  fixedTermInvestments={fixedTermInvestments.filter(i => i.phone === currentUser.phone)}
                   onPurchasePlan={handlePurchasePlan}
+                  onPurchaseFixedTerm={handlePurchaseFixedTerm}
                   setActiveTab={setActiveTab}
                 />
               )}
